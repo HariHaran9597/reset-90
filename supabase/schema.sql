@@ -31,3 +31,16 @@ create policy "reset photos own folder update" on storage.objects for update to 
 create policy "reset photos own folder delete" on storage.objects for delete to authenticated
   using (bucket_id = 'reset-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 notify pgrst, 'reload schema';
+
+-- No-login mode: the public key may touch ONLY this user's Reset 90 rows/photos and read their Rebirth rows.
+-- user id: 7e0db1ec-dca7-4906-b869-dd2f128d72b1 (change it here and in config.js if the account changes)
+create policy "reset90 no-login owner rows" on public.reset_logs for all to anon
+  using (user_id = '7e0db1ec-dca7-4906-b869-dd2f128d72b1'::uuid) with check (user_id = '7e0db1ec-dca7-4906-b869-dd2f128d72b1'::uuid);
+grant select, insert, update, delete on table public.reset_logs to anon;
+create policy "reset90 no-login read rebirth" on public.logs for select to anon
+  using (user_id = '7e0db1ec-dca7-4906-b869-dd2f128d72b1'::uuid);
+grant select on table public.logs to anon;
+create policy "reset90 no-login photos select" on storage.objects for select to anon using (bucket_id = 'reset-photos' and (storage.foldername(name))[1] = '7e0db1ec-dca7-4906-b869-dd2f128d72b1');
+create policy "reset90 no-login photos insert" on storage.objects for insert to anon with check (bucket_id = 'reset-photos' and (storage.foldername(name))[1] = '7e0db1ec-dca7-4906-b869-dd2f128d72b1');
+create policy "reset90 no-login photos update" on storage.objects for update to anon using (bucket_id = 'reset-photos' and (storage.foldername(name))[1] = '7e0db1ec-dca7-4906-b869-dd2f128d72b1');
+create policy "reset90 no-login photos delete" on storage.objects for delete to anon using (bucket_id = 'reset-photos' and (storage.foldername(name))[1] = '7e0db1ec-dca7-4906-b869-dd2f128d72b1');

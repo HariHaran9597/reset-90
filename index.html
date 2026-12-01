@@ -209,7 +209,7 @@ const DEFAULT_SHOP=[{id:'r1',n:'New tee or shirt',c:1500},{id:'r2',n:'Barber vis
 
 /* ============ state + sync ============ */
 const CFG=window.REBIRTH_CONFIG||{};
-const sb=(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase)?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'rebirth-auth'}}):null;
+const sb=(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase)?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false}}):null;
 let user=null,DOCS={},dirty=new Set(),lastPull=null,RB={days:{},protein:120,at:0},syncState='idle';
 let tab='today',open=null,F={},pending=null,glowView='prog',arm=null,REC=null;
 const lsKey=()=>'reset90.data.'+(user?user.id:'anon');
@@ -245,7 +245,7 @@ async function sync(){
       ids.forEach(id=>{if((DOCS[id]||{})._t===sent[id])dirty.delete(id)});
     }
     const pullFrom=lastPull?new Date(new Date(lastPull).getTime()-2*864e5).toISOString():null;
-    let q=sb.from('reset_logs').select('id,data,updated_at');if(pullFrom)q=q.gte('updated_at',pullFrom);
+    let q=sb.from('reset_logs').select('id,data,updated_at').eq('user_id',user.id);if(pullFrom)q=q.gte('updated_at',pullFrom);
     const{data,error}=await q;if(error)throw error;
     let changed=false;
     (data||[]).forEach(r=>{const l=DOCS[r.id],rt=(r.data&&r.data._t)||0,lt=(l&&l._t)||0;
@@ -263,7 +263,7 @@ async function sync(){
 async function pullRebirth(){
   try{
     const from='d-'+addDays(START(),-1),to='d-'+addDays(today(),1);
-    const{data,error}=await sb.from('logs').select('id,data').or(`id.eq.settings,and(id.gte.${from},id.lte.${to})`);
+    const{data,error}=await sb.from('logs').select('id,data').eq('user_id',user.id).or(`id.eq.settings,and(id.gte.${from},id.lte.${to})`);
     if(error)throw error;
     const days={};let protein=120;
     (data||[]).forEach(r=>{const d=r.data||{};
@@ -521,7 +521,7 @@ function vMe(){
    <div class="card"><h3>Instagram audit</h3><p class="sub">Once a month. +40 XP.</p><div style="margin-top:6px">${audits}</div></div>
    <h2 style="font-size:26px;margin-top:22px">The 90-day plan</h2>${plan}
    <div class="card"><h3>Settings</h3><div class="row" style="margin-top:8px"><label for="f-start" class="small">Day 1 is</label><input type="date" id="f-start" value="${START()}" style="max-width:180px"></div>
-   <p class="small muted" style="margin-top:10px">Signed in as ${esc(user&&user.email||'')} (same account as Rebirth). Sync: ${syncState}.</p><div class="row">${CFG.rebirthUrl?`<a class="btn" href="${esc(CFG.rebirthUrl)}" style="display:inline-grid;place-content:center;text-decoration:none">Open Rebirth</a>`:''}<button class="btn ghost" data-act="signout">Sign out</button></div></div></section>`}
+   <p class="small muted" style="margin-top:10px">No login: this app only reads and writes your own rows. Sync: ${syncState}.</p><div class="row">${CFG.rebirthUrl?`<a class="btn" href="${esc(CFG.rebirthUrl)}" style="display:inline-grid;place-content:center;text-decoration:none">Open Rebirth</a>`:''}</div></div></section>`}
 
 const VIEWS={today:vToday,week:vWeek,grow:vGrow,glow:vGlow,me:vMe};
 const NAV=[['today','Today','<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'],['week','Week','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],['grow','Grow','<path d="M12 21V9M12 9c0-4 3-6 7-6 0 4-3 6-7 6zM12 13c0-3-2-5-6-5 0 3 2 5 6 5z"/>'],['glow','Glow','<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/>'],['me','You','<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>']];
@@ -586,12 +586,10 @@ document.addEventListener('click',async e=>{
   case 'ldraft':{const v2=$('#f-let').value;editSet(s=>{s.letter=Object.assign({},s.letter||{},{draft:v2})});toast('Draft saved');break}
   case 'audit':editSet(s=>{s.audit=s.audit||{};if(s.audit[v])delete s.audit[v];else s.audit[v]=t});render();break;
   case 'ms':editSet(s=>{s.ms=s.ms||{};s.ms[v]=!s.ms[v]});render();break;
-  case 'signout':try{await sb.auth.signOut()}catch(e){}user=null;location.reload();break;
   }});
 
 document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const k=f.dataset.f,t=today(),m=monOf(t),val=id=>{const el=$('#'+id);return el?el.value.trim():''};
   switch(k){
-  case 'signin':doAuth('in');return;
   case 'talk':{const note=val('f-txt');if(note.length<8){toast('Write a real line: who, and what about');return}if(!F.conf){toast('Rate how confident you felt');return}
     const who=val('f-who');editDay(t,d=>d.t.talk={note,conf:F.conf,who,at:Date.now()});if(who)editPeople(L=>{const p=L.find(x=>x.id===who);if(p&&p.last!==t){p.last=t;p.count=(p.count||0)+1}});toast('Logged. +25 XP');break}
   case 'chk':{if(!F.mood||!F.energy){toast('Pick mood and energy');return}editDay(t,d=>d.t.chk={mood:F.mood,energy:F.energy,win:val('f-win'),block:val('f-blk'),at:Date.now()});toast('Day closed. +10 XP');break}
@@ -614,23 +612,11 @@ document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const
 document.addEventListener('change',e=>{if(e.target.id==='f-start'&&e.target.value){editSet(s=>s.start=e.target.value);RB.at=0;sync();render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#ov').classList.remove('on')}});
 
-/* ============ auth + boot ============ */
-function renderAuth(msg='',err=false){$('#app').hidden=true;const v=$('#authview');v.hidden=false;
-  if(!sb){v.innerHTML='<div class="auth"><div class="box"><h1>Reset 90</h1><p class="muted">Setup isn’t finished: config.js needs your Supabase details.</p></div></div>';return}
-  v.innerHTML=`<div class="auth"><form class="box" data-f="signin"><h1>Reset<br>90</h1><p class="muted">Use the same email and password as Project Rebirth.</p>
-   <input type="email" id="au-e" autocomplete="email" placeholder="Email" required><input type="password" id="au-p" autocomplete="current-password" placeholder="Password" minlength="6" required>
-   <button class="btn pri">Sign in</button><p id="au-msg" class="small" style="color:${err?'var(--acc)':'var(--mute)'}">${esc(msg)}</p></form></div>`}
-async function doAuth(){const email=$('#au-e').value.trim(),password=$('#au-p').value;
-  const{data,error}=await sb.auth.signInWithPassword({email,password});
-  if(error){renderAuth(error.message||'That didn’t work.',true);return}if(data.session)startApp(data.session.user)}
-function startApp(u){user={id:u.id,email:u.email};try{localStorage.setItem('reset90.lastUser',JSON.stringify(user))}catch(e){}
-  loadLocal();memo={};$('#authview').hidden=true;$('#authview').innerHTML='';$('#app').hidden=false;render();sync()}
-async function boot(){
-  if(!sb){renderAuth();return}
-  let session=null;try{session=(await sb.auth.getSession()).data.session}catch(e){}
-  if(session)startApp(session.user);
-  else{let last=null;try{last=JSON.parse(localStorage.getItem('reset90.lastUser')||'null')}catch(e){}if(last&&!navigator.onLine)startApp(last);else renderAuth()}
-  sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_IN'&&s&&!user)startApp(s.user)})}
+/* ============ boot (no login) ============ */
+function startApp(u){user={id:u.id,email:''};loadLocal();memo={};$('#authview').hidden=true;$('#app').hidden=false;render();sync()}
+function boot(){
+  if(!sb||!CFG.userId){$('#authview').innerHTML='<div class="auth"><div class="box"><h1>Reset 90</h1><p class="muted">Setup isn’t finished: config.js needs the Supabase details and userId.</p></div></div>';return}
+  startApp({id:CFG.userId})}
 let bootDay=today();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(user){RB.at=0;sync()}if(today()!==bootDay){bootDay=today();memo={};render()}});
 window.addEventListener('online',()=>sync());
