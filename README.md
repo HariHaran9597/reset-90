@@ -1,0 +1,23 @@
+# Reset 90
+
+A 90-day glow-up and life reset app: skin, hair and fit check-ins with photo proof, a daily side quest, weekly quests and retro, hobby of the month, selfie and social ladders, a people tracker, reward shop, move-on counter, a sealed Day-90 letter and progress photos. Installable on Android, works offline, syncs through Supabase.
+
+No build step. Plain HTML/JS, deployed as a static site on Vercel.
+
+## How it connects to Project Rebirth
+Same Supabase project and the same login. Gym and protein tick themselves from Rebirth's `public.logs`. A Claude scheduled task reads both apps every Sunday morning and writes the weekly report.
+
+## Files
+- `index.html` — the whole app
+- `config.js` — Supabase Project URL and public (publishable) key; optional `rebirthUrl`
+- `sw.js`, `manifest.webmanifest`, `icons/` — installable app + offline support
+- `lib/supabase.js` — Supabase client (vendored, same as Rebirth)
+- `supabase/schema.sql` — `public.reset_logs` table, row-level security, private `reset-photos` bucket (already applied)
+
+## Deploy
+1. Vercel: Add New → Project → import `reset-90` → Framework preset "Other" → Deploy. No build command.
+2. Supabase → Authentication → URL Configuration: add the new Vercel URL to Redirect URLs (only matters for email links).
+3. On Android: open the Vercel URL in Chrome → menu (⋮) → **Install app**. Sign in with your Rebirth email and password.
+
+## Data
+One row per document in `public.reset_logs`: `settings`, `people`, `d-YYYY-MM-DD` per day, `w-<monday>` per week. Photos and voice notes live in the private `reset-photos` bucket under your user id. Each edit is saved on the phone first and synced when online.
