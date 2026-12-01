@@ -586,12 +586,17 @@ document.addEventListener('click',async e=>{
   case 'ldraft':{const v2=$('#f-let').value;editSet(s=>{s.letter=Object.assign({},s.letter||{},{draft:v2})});toast('Draft saved');break}
   case 'audit':editSet(s=>{s.audit=s.audit||{};if(s.audit[v])delete s.audit[v];else s.audit[v]=t});render();break;
   case 'ms':editSet(s=>{s.ms=s.ms||{};s.ms[v]=!s.ms[v]});render();break;
+  case 'forgot':{const email=($('#au-e')||{}).value?.trim();if(!email){renderAuth('Type your email first, then tap Forgot password.',true);break}
+    const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'});
+    renderAuth(error?(error.message||'Couldn’t send the email.'):'Check your inbox for a reset link. Open it on this phone.',!!error);break}
   case 'signout':try{await sb.auth.signOut()}catch(e){}user=null;location.reload();break;
   }});
 
 document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const k=f.dataset.f,t=today(),m=monOf(t),val=id=>{const el=$('#'+id);return el?el.value.trim():''};
   switch(k){
   case 'signin':doAuth('in');return;
+  case 'newpass':(async()=>{const password=$('#np-p').value;const{data,error}=await sb.auth.updateUser({password});if(error){renderNewPass(error.message,true);return}
+    recovering=false;history.replaceState(null,'',location.pathname);const s=(await sb.auth.getSession()).data.session;if(s)startApp(s.user)})();return;
   case 'talk':{const note=val('f-txt');if(note.length<8){toast('Write a real line: who, and what about');return}if(!F.conf){toast('Rate how confident you felt');return}
     const who=val('f-who');editDay(t,d=>d.t.talk={note,conf:F.conf,who,at:Date.now()});if(who)editPeople(L=>{const p=L.find(x=>x.id===who);if(p&&p.last!==t){p.last=t;p.count=(p.count||0)+1}});toast('Logged. +25 XP');break}
   case 'chk':{if(!F.mood||!F.energy){toast('Pick mood and energy');return}editDay(t,d=>d.t.chk={mood:F.mood,energy:F.energy,win:val('f-win'),block:val('f-blk'),at:Date.now()});toast('Day closed. +10 XP');break}
@@ -619,7 +624,11 @@ function renderAuth(msg='',err=false){$('#app').hidden=true;const v=$('#authview
   if(!sb){v.innerHTML='<div class="auth"><div class="box"><h1>Reset 90</h1><p class="muted">Setup isn’t finished: config.js needs your Supabase details.</p></div></div>';return}
   v.innerHTML=`<div class="auth"><form class="box" data-f="signin"><h1>Reset<br>90</h1><p class="muted">Use the same email and password as Project Rebirth.</p>
    <input type="email" id="au-e" autocomplete="email" placeholder="Email" required><input type="password" id="au-p" autocomplete="current-password" placeholder="Password" minlength="6" required>
-   <button class="btn pri">Sign in</button><p id="au-msg" class="small" style="color:${err?'var(--acc)':'var(--mute)'}">${esc(msg)}</p></form></div>`}
+   <button class="btn pri">Sign in</button><button type="button" class="btn ghost" data-act="forgot">Forgot password?</button><p id="au-msg" class="small" style="color:${err?'var(--acc)':'var(--mute)'}">${esc(msg)}</p></form></div>`}
+function renderNewPass(msg='',err=false){$('#app').hidden=true;const v=$('#authview');v.hidden=false;
+  v.innerHTML=`<div class="auth"><form class="box" data-f="newpass"><h1>New<br>password</h1><p class="muted">This also changes your Rebirth password (same account).</p>
+   <input type="password" id="np-p" autocomplete="new-password" placeholder="New password (6+ characters)" minlength="6" required><button class="btn pri">Save and open Reset 90</button><p class="small" style="color:${err?'var(--acc)':'var(--mute)'}">${esc(msg)}</p></form></div>`}
+let recovering=/type=recovery/.test(location.hash);
 async function doAuth(){const email=$('#au-e').value.trim(),password=$('#au-p').value;
   const{data,error}=await sb.auth.signInWithPassword({email,password});
   if(error){renderAuth(error.message||'That didn’t work.',true);return}if(data.session)startApp(data.session.user)}
@@ -628,6 +637,7 @@ function startApp(u){user={id:u.id,email:u.email};try{localStorage.setItem('rese
 async function boot(){
   if(!sb){renderAuth();return}
   let session=null;try{session=(await sb.auth.getSession()).data.session}catch(e){}
+  if(recovering){if(session)renderNewPass();sb.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'||(recovering&&s))renderNewPass()});return}
   if(session)startApp(session.user);
   else{let last=null;try{last=JSON.parse(localStorage.getItem('reset90.lastUser')||'null')}catch(e){}if(last&&!navigator.onLine)startApp(last);else renderAuth()}
   sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_IN'&&s&&!user)startApp(s.user)})}
