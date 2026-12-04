@@ -136,6 +136,31 @@ nav button[aria-current=page]{color:var(--acc)}
 .auth{min-height:90vh;display:grid;place-content:center;padding:20px}
 .auth .box{width:min(380px,90vw);display:grid;gap:10px}
 .auth h1{font-size:56px}
+/* v4 */
+.statrow.wide{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 30px}
+.seg4{grid-template-columns:repeat(4,minmax(0,1fr))}.seg4 button{font-size:13px}
+.sos{background:transparent;border-color:#6b2a1d;color:#ffb8a8;min-height:40px;font-size:13px}
+.pillar{margin-top:14px;border-radius:18px;padding:12px;background:var(--s1);border:1px solid var(--line);border-left-width:4px}
+.pillar.pb{border-left-color:#7a9cff}.pillar.ps{border-left-color:var(--acc)}.pillar.pg{border-left-color:#e7b86a}.pillar.pc{border-left-color:var(--mute)}
+.pillar .ph{display:flex;justify-content:space-between;align-items:center;gap:10px}.pillar .ph h3{font-size:24px}.pillar .ph>b{font:700 22px var(--d)}
+.pillar .task{background:var(--bg)}.pillar .task.done{background:var(--ok-soft)}
+.lvls{display:grid;gap:6px}
+.lvl{display:grid;text-align:left;gap:1px;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;color:var(--ink)}
+.lvl b{font:700 16px var(--d)}.lvl span{font-size:12.5px;color:var(--mute)}
+.lvl[aria-pressed=true]{border-color:var(--acc);background:var(--acc-soft)}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.sheet{position:fixed;inset:0;z-index:25;background:var(--bg);overflow-y:auto;padding-bottom:40px;padding-top:env(safe-area-inset-top,0px)}
+body.lock{overflow:hidden}
+.trend{display:flex;gap:8px;align-items:flex-end;height:110px;margin-top:8px}
+.trend>div{flex:1;display:grid;grid-template-rows:1fr auto auto;align-items:end;justify-items:center;height:100%;gap:2px}
+.trend i{display:block;width:100%;max-width:46px;background:var(--acc);border-radius:6px 6px 2px 2px;min-height:4px}
+.trend span{font:700 13px var(--d)}.trend small{font-size:10.5px;color:var(--mute);white-space:nowrap}
+.person{padding:10px 0;border-top:1px solid var(--line)}.person:first-of-type{border-top:0}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:var(--s3);margin:2px 4px 0 0}.pill.on{background:var(--ok);color:#06150d;font-weight:600}
+.star{position:absolute;right:5px;top:5px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#888;font-size:17px;cursor:pointer}
+.star.on{color:#ffd166}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+select.btn{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -144,6 +169,7 @@ nav button[aria-current=page]{color:var(--acc)}
   <main class="wrap" id="main"></main>
   <nav id="nav"></nav>
 </div>
+<div id="sos"></div>
 <div id="authview"></div>
 <div id="ov" role="dialog" aria-label="Photo"></div>
 <input type="file" id="file" accept="image/*" hidden>
@@ -172,46 +198,50 @@ const cam='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="c
 
 /* ============ content ============ */
 const TASKS=[
- {id:'am',g:'Skin & hair',st:'glow',t:'Morning skin',s:'Face wash → moisturiser → sunscreen. Sunscreen every day, WFH too: it fades tan and marks.',xp:15,p:'photo'},
- {id:'hair',g:'Skin & hair',st:'glow',t:'Hair care',s:'Wide-tooth comb, serum on the lengths, pat dry with a cotton tee.',xp:10,p:'check'},
- {id:'pm',g:'Skin & hair',st:'glow',t:'Night skin',s:'Face wash → moisturiser. Never skip the moisturiser.',xp:15,p:'photo'},
- {id:'fit',g:'Style',st:'glow',t:'Fit of the day',s:'Full-length mirror photo, then rate how you feel in it.',xp:20,p:'fit',only:['office','out']},
- {id:'gym',g:'Body',st:'str',t:'Gym session',s:'Ticks itself when you log sets in Rebirth.',xp:20,p:'auto'},
- {id:'pro',g:'Body',st:'str',t:'Protein target',s:'Ticks itself when Rebirth’s food log hits your target.',xp:15,p:'auto'},
- {id:'talk',g:'People',st:'cha',t:'One real conversation',s:'Someone new, a colleague, or a call. Who, what, how confident you felt.',xp:25,p:'talk'},
- {id:'chk',g:'Close the day',st:'dis',t:'Night check-in',s:'Mood, energy, one win, one blocker. 30 seconds.',xp:10,p:'checkin'}];
-const CORE=['am','gym','talk'];
-const QUESTS=[
- {id:'sport',t:'Group sport session',s:'Badminton on Playo or a club. Same group each time.',n:2,xp:40,st:'cha'},
- {id:'event',t:'One event or meetup',s:'Tech meetup, run club, Tamil group, a workshop.',n:1,xp:50,st:'cha'},
- {id:'reach',t:'Reach out to an old friend',s:'A call or a voice note, not a like on a story.',n:1,xp:30,st:'cha'},
- {id:'askfit',t:'Ask someone about your fit',s:'A colleague, a friend, a shop assistant. Log their verdict.',n:1,xp:30,st:'cha',k:'verdict'},
- {id:'hobby',t:'Hobby session',s:'This month’s hobby, 20+ minutes. Write what you did.',n:3,xp:25,st:'cur',k:'note'},
- {id:'new',t:'Rabbit hole: one new thing',s:'Something you’ve never done. Roll for an idea.',n:1,xp:40,st:'cur',k:'idea'},
- {id:'voice',t:'Sunday voice note',s:'60 seconds on how your week went. Day 90 you’ll hear the difference.',n:1,xp:30,st:'cur',k:'voice'},
- {id:'wash',t:'Hair wash day',s:'Shampoo, conditioner on lengths, air-dry, then serum.',n:2,xp:15,st:'glow'},
- {id:'combo',t:'New outfit combo',s:'From clothes you already own. Photo proof.',n:1,xp:25,st:'glow',k:'photo'},
- {id:'skin',t:'Weekly skin check',s:'Same light, same angle. Rate marks, tan, blackheads.',n:1,xp:25,st:'glow',k:'glow'}];
-const IDEAS=['Sunrise at Nandi Hills','Board-game café, sit at the shared table','Cubbon Park at 7am without your phone','A photowalk with a Bangalore photography group','A free workshop or talk on Meetup','Cook a dish from a cuisine you’ve never eaten','Open mic night, just watch','An hour in a big bookstore, buy one book','A bouldering trial session','Volunteer once: animal shelter or food drive','A museum or gallery, alone','A dance drop-in class','Eat at a place you’d normally walk past','A day with no Instagram','Learn to make one coffee drink properly','A stand-up comedy show','Sketch something at a café','A solo day trip by train'];
-const DICE=['Compliment someone on something specific','Take a different route home','Eat alone at a place you’ve never tried','Ask someone at the gym for a form tip','Greet a neighbour or the security guard by name','Ask a colleague about their weekend, then follow up','A 30-minute walk without your phone','Learn one Kannada phrase and use it today','Send a voice note instead of a text','Sit at a café for 20 minutes, phone away','Ask a shopkeeper for their recommendation','Wear the outfit you’ve been saving','Text someone you haven’t talked to in a month','Smile and hold eye contact with 3 people','Eat something you’ve never tried','Photograph something beautiful near you'];
-const HOBBIES=[['Guitar / ukulele',0],['Running (run club)',1],['Sketching',0],['Photography walks',1],['Cooking',0],['Swimming',0],['Dance class',1],['Chess club',1],['Pottery class',1],['Bouldering',1],['Calisthenics',0],['Journaling',0],['Learn Kannada',1],['Singing',0]];
-const LADDERS={
- selfie:{t:'Selfie ladder',st:'glow',why:'For camera confidence. 3 reps on a step unlocks the next.',steps:['Take a selfie you’d keep (privately)','Take a selfie in a public place','Ask someone to take your photo','Post a story with your face','Post a photo of yourself on your grid']},
- social:{t:'Social ladder',st:'cha',why:'Confidence with people, one rung at a time.',steps:['Say hi to someone you see regularly','Ask someone a real question','Have a 5-minute conversation','Invite someone to an activity','Plan an outing yourself']}};
+ {id:'gym',g:'body',st:'str',t:'Gym session',s:'Ticks itself when you log sets in Rebirth.',xp:20,p:'auto'},
+ {id:'pro',g:'body',st:'str',t:'Protein target',s:'Ticks itself from Rebirth’s food log.',xp:10,p:'auto'},
+ {id:'soc',g:'social',st:'cha',t:'Social rep',s:'Pick a level. The attempt counts, not their answer.',xp:25,p:'soc'},
+ {id:'am',g:'glow',st:'glow',t:'Morning skin',s:'Face wash → moisturiser → sunscreen (WFH too).',xp:10,p:'skin'},
+ {id:'pm',g:'glow',st:'glow',t:'Night skin',s:'Face wash → moisturiser.',xp:10,p:'skin'},
+ {id:'hair',g:'glow',st:'glow',t:'Hair care',s:'Wide-tooth comb, serum on lengths, no towel rubbing.',xp:5,p:'check'},
+ {id:'fit',g:'glow',st:'glow',t:'Fit of the day',s:'Mirror photo, then rate how you feel in it.',xp:15,p:'fit',only:['office','out']},
+ {id:'chk',g:'close',st:'dis',t:'Night check-in',s:'Mood, energy, one win, one blocker. 30 seconds.',xp:10,p:'checkin'}];
+const CORE=['gym','soc','am'];
+const LEVELS=[[1,'Initiate','Say hi, introduce yourself, or ask a real question'],[2,'Connect','A 5-minute chat, or build on an earlier one'],[3,'Invite','Ask someone for lunch, coffee, badminton or a walk'],[4,'Create','Show up to a group regularly, or organise a plan']];
+const COMMIT=[
+ {id:'anchor',t:'Social anchor',s:'Your recurring group activity (badminton, run club...). Same group each time.',n:2,xp:40,st:'cha',k:'anchor'},
+ {id:'connect',t:'Connection action',s:'Invite someone, follow up with someone you met, or say yes to an invite.',n:1,xp:40,st:'cha',k:'connect'},
+ {id:'hobby',t:'Hobby session',s:'This month’s hobby. A social-anchor session can count too.',n:2,xp:25,st:'cur',k:'note'},
+ {id:'fits',t:'Fit photos',s:'Counts your fit-of-the-day photos on office or outing days.',n:2,xp:0,st:'glow',k:'auto'},
+ {id:'retro',t:'Sunday retro',s:'What worked, what got in the way, one change.',n:1,xp:30,st:'dis',k:'retro'}];
+const OPTIONAL=[
+ {id:'new',t:'Rabbit hole: one new thing',s:'Something you’ve never done.',xp:40,st:'cur',k:'idea'},
+ {id:'askfit',t:'Ask someone about your fit',s:'Occasionally, not every outfit. Log what they said.',xp:30,st:'cha',k:'verdict'},
+ {id:'reach',t:'Reach out to an old friend',s:'A call or a voice note.',xp:30,st:'cha',k:'count'},
+ {id:'combo',t:'New outfit combo',s:'From clothes you already own.',xp:25,st:'glow',k:'photo'},
+ {id:'voice',t:'Sunday voice note',s:'60 seconds on your week.',xp:30,st:'cur',k:'voice'}];
+const IDEAS=['Sunrise at Nandi Hills','Board-game café, sit at the shared table','Cubbon Park at 7am without your phone','A photowalk with a Bangalore photography group','A free workshop or talk on Meetup','Cook a dish from a cuisine you’ve never eaten','Open mic night, just watch','An hour in a big bookstore','A bouldering trial session','Volunteer once: animal shelter or food drive','A museum or gallery, alone','A dance drop-in class','Eat at a place you’d normally walk past','A stand-up comedy show','A solo day trip by train'];
+const DICE=['Compliment someone on something specific','Take a different route home','Eat alone at a place you’ve never tried','Ask someone at the gym for a form tip','Greet a neighbour or the security guard by name','Ask a colleague about their weekend, then follow up','A 30-minute walk without your phone','Learn one Kannada phrase and use it','Send a voice note instead of a text','Sit at a café for 20 minutes, phone away','Ask a shopkeeper for their recommendation','Wear the outfit you’ve been saving','Smile and hold eye contact with 3 people','Photograph something beautiful near you'];
+const HOBBIES=[['Badminton group',1],['Running (run club)',1],['Photography walks',1],['Dance class',1],['Pottery class',1],['Bouldering',1],['Chess club',1],['Learn Kannada',1],['Guitar / ukulele',0],['Sketching',0],['Cooking',0],['Swimming',0],['Calisthenics',0],['Journaling',0]];
+const SELFIE=['Take a selfie you’d keep (privately)','Take a selfie in a public place','Ask someone to take your photo','Post a story with your face','Post a photo you like, or send it to a friend'];
+const TRIG=['I feel ignored','Someone chose another friend','I miss someone','I’m comparing my life','A short or cold reply','Something else'];
+const FEEL=['Lonely','Rejected','Jealous','Sad','Anxious','Angry'];
+const ACTS=['Take a 10-minute walk','Phone away, start one task','Go to the gym','Do something I enjoy','Message someone supportive','Shower, then decide'];
+const LINES=['This is painful, but it isn’t a verdict on my worth.','I can feel this without reacting to it right now.','Other people’s choices are about them, not a score of me.','The feeling peaks and passes. My job is the next 10 minutes.','I don’t need to figure out what it means tonight.'];
+const WEEKEND=[()=>'Go to your group activity on Saturday',()=>'Explore somewhere new: '+IDEAS[Math.floor(Math.random()*IDEAS.length)],()=>'Invite someone for a walk or a meal on Sunday'];
 const PHASES=[
- {n:'Foundation',a:1,b:30,goal:'Lock the routines. Nothing visible yet: this is where people quit.',m:[['p1a','Day 0 photos: front, side, face'],['p1b','Haircut that keeps your length: layered, shaped to your face, with a reference photo'],['p1c','Buy a hair serum and a wide-tooth comb'],['p1d','Photograph your 15 most-worn clothes'],['p1e','Join one badminton or sport group'],['p1f','Write and seal your Day-90 letter']]},
- {n:'Build',a:31,b:60,goal:'Look intentional. Be a regular somewhere.',m:[['p2a','Ask your doctor about one product for marks, tan and blackheads (you use a medicated wash, so don’t add actives on your own)'],['p2b','Find 3 outfit combos you feel great in'],['p2c','Buy 1–2 gap-filling pieces within ₹2–3k'],['p2d','Learn 2 hairstyles you can repeat'],['p2e','Show up to the same group 6 times']]},
- {n:'Lock-in',a:61,b:90,goal:'Make it your normal. Show it.',m:[['p3a','Photo session in good light'],['p3b','Post one photo you actually like'],['p3c','Organise one outing yourself'],['p3d','Day 90 photos, compare with Day 0, open your letter']]}];
+ {n:'Foundation',a:1,b:30,goal:'Lock the routines. Nothing visible yet: this is where people quit.',m:[['p1a','Day 0 progress photo'],['p1b','Haircut that keeps your length: layered, shaped to your face, with a reference photo'],['p1c','Buy a hair serum and a wide-tooth comb'],['p1d','Photograph your 15 most-worn clothes'],['p1e','Join one recurring group activity'],['p1f','Turn on reminders'],['p1g','Write and seal your Day-90 letter']]},
+ {n:'Build',a:31,b:60,goal:'Look intentional. Be a regular somewhere.',m:[['p2a','Ask your doctor about marks, tan and blackheads before adding anything (you use a medicated wash)'],['p2b','Find your first repeatable outfit'],['p2c','Buy 1–2 gap-filling pieces within ₹2–3k'],['p2d','Learn 2 hairstyles you can repeat'],['p2e','Show up to the same group 6 times'],['p2f','Make your first invite']]},
+ {n:'Lock-in',a:61,b:90,goal:'Make it your normal. Show it.',m:[['p3a','3 repeatable outfits'],['p3b','Photo session in good light'],['p3c','Organise one outing yourself'],['p3d','Day 90 photo, compare with Day 0, open your letter']]}];
 const SLOTS=[0,14,28,42,56,70,84,90];
-const TYPES=[['wfh','WFH'],['office','Office'],['out','Outing']];
-const STATS=[['cha','Charisma','People, conversations, ladders'],['glow','Glow','Skin, hair, style'],['str','Strength','Gym and protein'],['dis','Discipline','Secured days, check-ins, milestones'],['cur','Curiosity','Hobbies, rabbit holes, side quests']];
+const TYPES=[['wfh','WFH'],['office','Office'],['out','Outing'],['heavy','Heavy day']];
+const STATS=[['cha','Charisma','Social reps, anchors, invites'],['glow','Glow','Skin, hair, style, camera'],['str','Strength','Gym and protein'],['dis','Discipline','Secured days, check-ins, retros, milestones'],['cur','Curiosity','Hobbies, rabbit holes, side quests']];
 const DEFAULT_SHOP=[{id:'r1',n:'New tee or shirt',c:1500},{id:'r2',n:'Barber visit',c:1200},{id:'r3',n:'Café brunch',c:800},{id:'r4',n:'A movie, guilt-free',c:600}];
-
 /* ============ state + sync ============ */
 const CFG=window.REBIRTH_CONFIG||{};
 const sb=(CFG.supabaseUrl&&CFG.supabaseKey&&window.supabase)?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false}}):null;
 let user=null,DOCS={},dirty=new Set(),lastPull=null,RB={days:{},protein:120,at:0},syncState='idle';
-let tab='today',open=null,F={},pending=null,glowView='prog',arm=null,REC=null;
+let tab='today',open=null,F={},pending=null,arm=null,REC=null,RS=null;
 const lsKey=()=>'reset90.data.'+(user?user.id:'anon');
 function saveLocal(){try{localStorage.setItem(lsKey(),JSON.stringify({docs:DOCS,dirty:[...dirty],lastPull,RB}))}catch(e){toast('Phone storage is full; changes are still syncing.')}}
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(lsKey())||'null');DOCS=j&&j.docs||{};dirty=new Set(j&&j.dirty||[]);lastPull=j&&j.lastPull||null;RB=j&&j.RB||RB}catch(e){DOCS={};dirty=new Set()}}
@@ -274,48 +304,6 @@ async function pullRebirth(){
   }catch(e){console.warn('rebirth read failed',e)}
 }
 
-/* ============ scoring ============ */
-let memo={};
-const dayNo=s=>diff(s,START())+1;
-const typeOf=s=>DAY(s).type||'wfh';
-const auto=(s,id)=>{const r=RB.days[s];if(!r)return false;return id==='gym'?r.gym:id==='pro'?r.p>=RB.protein:false};
-const isDone=(s,id)=>!!(DAY(s).t||{})[id]||auto(s,id);
-function comeback(s){const k='cb'+s;if(k in memo)return memo[k];
-  const a=addDays(s,-1),b=addDays(s,-2);
-  return memo[k]=(dayNo(b)>=1&&score(a)<.7&&score(b)<.7)}
-const tasksFor=s=>{const ty=typeOf(s),cb=comeback(s);return TASKS.filter(t=>(!t.only||t.only.includes(ty))&&(!cb||CORE.includes(t.id)))};
-function score(s){const k='sc'+s;if(k in memo)return memo[k];
-  if(dayNo(s)<1)return memo[k]=0;
-  const ts=tasksFor(s),tot=ts.reduce((a,t)=>a+t.xp,0);
-  return memo[k]=ts.reduce((a,t)=>a+(isDone(s,t.id)?t.xp:0),0)/tot}
-function streak(){if('st' in memo)return memo.st;let st=0,miss=0;const t=today();
-  for(let s=START();s<=t;s=addDays(s,1)){if(score(s)>=.7){st++;miss=0}else if(s!==t){miss++;if(miss>=2)st=0}}
-  return memo.st=st}
-const cnt=(m,q)=>Math.min((WK(m).c||{})[q.id]||0,q.n);
-const wScore=m=>QUESTS.reduce((a,q)=>a+cnt(m,q)/q.n,0)/QUESTS.length;
-const weekDays=m=>{const out=[],t=today();for(let i=0;i<7;i++){const s=addDays(m,i);if(s<=t&&dayNo(s)>=1)out.push(s)}return out};
-const lockFail=m=>{const w=WK(m);if(today()<addDays(m,4)||dayNo(addDays(m,3))<1)return false;return !(w.wk&&w.wk.plan&&w.wk.at<=addDays(m,3))};
-function xp(){if(memo.xp)return memo.xp;const st={cha:0,glow:0,str:0,dis:0,cur:0};let pen=0;
-  Object.keys(DOCS).forEach(id=>{
-    if(id.startsWith('d-')){const s=id.slice(2);if(dayNo(s)<1)return;const d=DOCS[id];
-      TASKS.forEach(t=>{if(isDone(s,t.id))st[t.st]+=t.xp});if(d.sq&&d.sq.done)st.cur+=15;}
-    if(id.startsWith('w-')){const m=id.slice(2);QUESTS.forEach(q=>st[q.st]+=cnt(m,q)*q.xp)}});
-  for(let m=monOf(START());m<=monOf(today());m=addDays(m,7))if(lockFail(m))pen+=50;
-  Object.keys(RB.days).forEach(s=>{if(dayNo(s)>=1&&!DOCS['d-'+s])['gym','pro'].forEach(id=>{if(auto(s,id))st.str+=TASKS.find(t=>t.id===id).xp})});
-  for(let s=START();s<=today();s=addDays(s,1))if(score(s)>=.7)st.dis+=5;
-  const S=SET();st.dis+=Object.values(S.ms||{}).filter(Boolean).length*50+Object.keys(S.audit||{}).length*40;
-  Object.entries(S.lad||{}).forEach(([k,arr])=>(arr||[]).forEach(r=>st[LADDERS[k].st]+=(r||[]).length*20));
-  if(S.letter&&S.letter.sealed)st.cur+=30;
-  const total=Math.max(0,Object.values(st).reduce((a,b)=>a+b,0)-pen),spent=(S.claims||[]).reduce((a,c)=>a+c.c,0);
-  return memo.xp={st,total,pen,spent,bal:total-spent}}
-const lvl=x=>Math.floor(x/400)+1;
-const monthNo=(s=today())=>clamp(Math.ceil(dayNo(s)/30),1,3);
-const phase=n=>PHASES.find(p=>n<=p.b)||PHASES[2];
-function pillars(m){const D=weekDays(m),n=Math.max(1,D.length),c=q=>Math.min((WK(m).c||{})[q]||0,QUESTS.find(x=>x.id===q).n);
-  const out=D.filter(s=>typeOf(s)!=='wfh');const sum=(id)=>D.filter(s=>isDone(s,id)).length;
-  return{Skin:(sum('am')+sum('pm'))/(2*n),Hair:(sum('hair')+c('wash'))/(n+2),Style:(out.filter(s=>isDone(s,'fit')).length+c('combo')+c('askfit'))/(out.length+2),
-   Body:(sum('gym')+sum('pro'))/(2*n),Social:(sum('talk')+c('sport')+c('event')+c('reach'))/(n+4),Grow:(c('hobby')+c('new')+c('voice'))/5}}
-
 /* ============ photos + audio ============ */
 function loadImg(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
 function draw(im,max){const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}
@@ -346,274 +334,366 @@ async function startRec(){
       const m=monOf(today()),p=`${user.id}/voice/${m}-${uid()}.${ext}`;
       const{error}=await sb.storage.from('reset-photos').upload(p,blob,{contentType:type});
       if(error){toast('Upload failed. Try again with internet.');render();return}
-      editWk(m,w=>{w.voice={path:p,sec,at:today()};w.c.voice=1});toast('Voice note saved. +30 XP');render()};
+      editWk(m,w=>{w.voice={path:p,sec,at:today()};w.o=w.o||{};w.o.voice=1});toast('Voice note saved. +30 XP');render()};
     mr.start();render()}catch(e){toast('Microphone permission was refused')}}
 function stopRec(){if(REC&&REC.mr.state!=='inactive')REC.mr.stop()}
 
+/* ============ scoring ============ */
+let memo={};
+const dayNo=s=>diff(s,START())+1;
+const typeOf=s=>DAY(s).type||'wfh';
+const hash=str=>{let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+function spot(s){const m=monOf(s),h=hash('spot'+m),a=h%7;let b=(h>>>8)%6;if(b>=a)b++;const i=(parse(s).getDay()+6)%7;if(i!==a&&i!==b)return null;return hash(s)%2?'am':'pm'}
+const auto=(s,id)=>{const r=RB.days[s];if(!r)return false;return id==='gym'?r.gym:id==='pro'?r.p>=RB.protein:false};
+const isDone=(s,id)=>!!(DAY(s).t||{})[id]||auto(s,id);
+function comeback(s){const k='cb'+s;if(k in memo)return memo[k];const a=addDays(s,-1),b=addDays(s,-2);
+  return memo[k]=(dayNo(b)>=1&&score(a)<.7&&score(b)<.7)}
+const light=s=>typeOf(s)==='heavy'||comeback(s);
+const tasksFor=s=>{const ty=typeOf(s),sun=parse(s).getDay()===0,l=light(s);
+  return TASKS.filter(t=>(!t.only||t.only.includes(ty))&&!(sun&&t.id==='gym')&&(!l||CORE.includes(t.id)))};
+function score(s){const k='sc'+s;if(k in memo)return memo[k];if(dayNo(s)<1)return memo[k]=0;
+  const ts=tasksFor(s),tot=ts.reduce((a,t)=>a+t.xp,0)||1;return memo[k]=ts.reduce((a,t)=>a+(isDone(s,t.id)?t.xp:0),0)/tot}
+function streak(){if('st' in memo)return memo.st;let st=0,miss=0;const t=today();
+  for(let s=START();s<=t;s=addDays(s,1)){if(score(s)>=.7){st++;miss=0}else if(s!==t){miss++;if(miss>=2)st=0}}return memo.st=st}
+const weekDays=m=>{const out=[],t=today();for(let i=0;i<7;i++){const s=addDays(m,i);if(s<=t&&dayNo(s)>=1)out.push(s)}return out};
+const fitsIn=m=>{let n=0;for(let i=0;i<7;i++){const f=(DAY(addDays(m,i)).t||{}).fit;if(f&&f.thumb)n++}return n};
+function cc(m,id){const w=WK(m);if(id==='fits')return fitsIn(m);if(id==='retro')return w.retro&&w.retro.fix?1:0;return (w.c||{})[id]||0}
+const ccap=(m,q)=>Math.min(cc(m,q.id),q.n);
+const wScore=m=>COMMIT.reduce((a,q)=>a+ccap(m,q)/q.n,0)/COMMIT.length;
+function xp(){if(memo.xp)return memo.xp;const st={cha:0,glow:0,str:0,dis:0,cur:0};
+  Object.keys(DOCS).forEach(id=>{
+    if(id.startsWith('d-')){const s=id.slice(2);if(dayNo(s)<1)return;const d=DOCS[id];
+      TASKS.forEach(t=>{if(isDone(s,t.id))st[t.st]+=t.xp});const so=(d.t||{}).soc;if(so&&so.lv)st.cha+=(so.lv-1)*5;if(d.sq&&d.sq.done)st.cur+=15}
+    if(id.startsWith('w-')){const m=id.slice(2),w=DOCS[id];COMMIT.forEach(q=>st[q.st]+=ccap(m,q)*q.xp);OPTIONAL.forEach(q=>{if((w.o||{})[q.id])st[q.st]+=q.xp})}});
+  Object.keys(RB.days).forEach(s=>{if(dayNo(s)>=1&&!DOCS['d-'+s])['gym','pro'].forEach(id=>{if(auto(s,id))st.str+=TASKS.find(t=>t.id===id).xp})});
+  for(let s=START();s<=today();s=addDays(s,1))if(score(s)>=.7)st.dis+=5;
+  const S=SET();st.dis+=Object.values(S.ms||{}).filter(Boolean).length*50+Object.keys(S.audit||{}).length*40;
+  (S.selfie||[]).forEach(r=>st.glow+=(r||[]).length*20);if(S.letter&&S.letter.sealed)st.cur+=30;
+  const total=Object.values(st).reduce((a,b)=>a+b,0),spent=(S.claims||[]).reduce((a,c)=>a+c.c,0);
+  return memo.xp={st,total,spent,bal:total-spent}}
+const lvl=x=>Math.floor(x/400)+1;
+const monthNo=(s=today())=>clamp(Math.ceil(dayNo(s)/30),1,3);
+const phase=n=>PHASES.find(p=>n<=p.b)||PHASES[2];
+function pillars(m){const D=weekDays(m),n=Math.max(1,D.length),cnt=id=>D.filter(s=>isDone(s,id)).length;
+  const gymDays=D.filter(s=>parse(s).getDay()!==0).length||1;
+  return{Body:(cnt('gym')/gymDays+cnt('pro')/n)/2,Social:(cnt('soc')/n+Math.min(cc(m,'anchor'),2)/2+Math.min(cc(m,'connect'),1))/3,Glow:(cnt('am')+cnt('pm'))/(2*n)}}
+function weekendPlan(m){const w=WK(m),dow=(parse(today()).getDay()+6)%7;
+  if(!(w.wk&&w.wk.plan)&&dow>=4&&m===monOf(today())&&dayNo(today())>=1){const plan=WEEKEND[Math.floor(Math.random()*WEEKEND.length)]();editWk(m,x=>x.wk={plan,auto:true,at:today()})}
+  return WK(m).wk}
+
 /* ============ views ============ */
 const rateBtns=(k,v,n=5)=>`<div class="rate">${Array.from({length:n},(_,i)=>`<button type="button" data-act="rate" data-k="${k}" data-v="${i+1}" class="${v>=i+1?'on':''}">${i+1}</button>`).join('')}</div>`;
+const chips=(k,list,v)=>`<div class="chips" data-group="${k}">${list.map(x=>`<button type="button" class="chip" data-act="pick" data-k="${k}" data-v="${esc(x)}" aria-pressed="${v===x}">${esc(x)}</button>`).join('')}</div>`;
 function hero(){
   const t=today(),n=dayNo(t),sc=score(t),p=phase(n),st=streak(),X=xp(),L=lvl(X.total),into=X.total%400,hob=(SET().hob||{})[monthNo()];
-  const C=2*Math.PI*54,y=addDays(t,-1),yMiss=dayNo(y)>=1&&score(y)<.7,cb=comeback(t);
+  const C=2*Math.PI*54,y=addDays(t,-1),yMiss=dayNo(y)>=1&&score(y)<.7,cb=comeback(t),hv=typeOf(t)==='heavy';
   let msg;if(n<1)msg=`Your 90 days start on <b>${fmt(START())}</b>.`;else if(n>90)msg='<b>90 days done.</b> Open your letter.';
-  else if(sc>=.7)msg='<b>Day secured.</b> Finish the rest for full XP.';else if(cb)msg='<b>Comeback day.</b> Just 3 tasks. Do them.';else if(yMiss)msg='<b>You missed yesterday.</b> Miss today and the streak resets.';else msg='Reach <b>70%</b> to secure today.';
+  else if(sc>=.7)msg='<b>Day secured.</b> Anything more is bonus.';else if(hv)msg='<b>Heavy day.</b> Just 3 things count today.';else if(cb)msg='<b>Comeback day.</b> 3 things and you’re back.';else if(yMiss)msg='<b>Yesterday slipped.</b> Today decides the streak.';else msg='Reach <b>70%</b> to secure today.';
   const strip=[];for(let i=13;i>=0;i--){const s=addDays(t,-i);if(dayNo(s)<1){strip.push('<i style="opacity:.25"></i>');continue}const v=score(s);strip.push(`<i class="${v>=.7?'ok':(s===t?'':'lo')}${s===t?' t':''}" style="height:${Math.max(12,v*100)}%"></i>`)}
   $('#hero').innerHTML=`<div class="hrow"><div><div class="daynum">Day ${clamp(n,0,90)}<small> / 90</small></div>
    <div class="phase">${p.n} · Month ${monthNo()}${hob&&hob.name?' · '+esc(hob.name):''}<span id="syncdot" class="sync ${syncState}" title="Sync"></span></div><div class="status">${msg}</div></div>
    <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="#242D39" stroke-width="10"/><circle cx="60" cy="60" r="54" fill="none" stroke="${sc>=.7?'#3CC57A':'#FF5A3C'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-sc)}"/></svg><div class="v"><b>${Math.round(sc*100)}%</b><span>today</span></div></div></div>
-   <div class="stats"><div class="stat"><b>${st}</b><span>day streak</span></div><div class="stat"><b>Lv ${L}</b><span>${into}/400 XP</span><div class="bar"><i style="width:${into/4}%"></i></div></div><div class="stat"><b>${Math.round(wScore(monOf(t))*100)}%</b><span>this week</span></div></div>
+   <div class="stats"><div class="stat"><b>${st}</b><span>day streak</span></div><button class="stat" data-act="tab" data-v="me" style="text-align:left;border:0;cursor:pointer"><b>Lv ${L}</b><span>${into}/400 XP</span><div class="bar"><i style="width:${into/4}%"></i></div></button><div class="stat"><b>${Math.round(wScore(monOf(t))*100)}%</b><span>this week</span></div></div>
    <div class="strip" aria-label="Last 14 days">${strip.join('')}</div>`}
 
 function taskRow(s,k){
-  const d=DAY(s),v=(d.t||{})[k.id],a=auto(s,k.id),done=isDone(s,k.id);
+  const d=DAY(s),v=(d.t||{})[k.id],a=auto(s,k.id),done=isDone(s,k.id),sp=spot(s)===k.id;
   let right=v&&v.thumb?`<img class="thumb" src="${v.thumb}" alt="" data-act="view" data-path="${esc(v.path||'')}">`:`<div class="xp">+${k.xp}</div>`;
-  let tag='';if(k.p==='photo'||k.p==='fit')tag=done?'':'<span class="tag">Photo proof</span>';
-  if(k.p==='auto')tag=a?'<span class="tag ok">From Rebirth</span>':'<span class="tag">Log it in Rebirth, or tick</span>';
+  let tag='';
+  if(k.p==='skin'&&sp&&!done)tag='<span class="tag">📸 Spot check: photo needed today</span>';
+  if(k.p==='fit'&&!done)tag='<span class="tag">Photo</span>';
+  if(k.p==='auto')tag=a?'<span class="tag ok">From Rebirth</span>':'<span class="tag muted" style="color:var(--mute)">Log it in Rebirth, or tick</span>';
   let extra='';
   if(open===k.id){
-    if(k.p==='talk')extra=`<form class="form" data-f="talk"><input type="text" id="f-txt" maxlength="200" placeholder="Who, and what about?" value="${esc(v&&v.note||'')}">
-      <div class="small muted">How confident did you feel?</div>${rateBtns('conf',F.conf)}
-      ${PEOPLE().length?`<select id="f-who" class="btn" style="width:100%"><option value="">Not someone on my people list</option>${PEOPLE().map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('')}</select>`:''}
-      <button class="btn pri">Save</button></form>`;
+    if(k.p==='soc')extra=`<form class="form" data-f="soc"><div class="lvls">${LEVELS.map(([l,n,d])=>`<button type="button" class="lvl" data-act="rate" data-k="lv" data-v="${l}" aria-pressed="${F.lv===l}"><b>L${l} · ${n}</b><span>${d}</span></button>`).join('')}</div>
+      <input type="text" id="f-txt" maxlength="200" placeholder="What did you do? Who with?" value="${esc(v&&v.note||'')}">
+      <div class="small muted">How did it feel? (tracked as a trend, not a grade)</div>${rateBtns('conf',F.conf)}
+      ${PEOPLE().length?`<select id="f-who" class="btn" style="width:100%"><option value="">Not on my people list</option>${PEOPLE().map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('')}</select>`:''}
+      <button class="btn pri">Log the rep</button></form>`;
     if(k.p==='checkin')extra=`<form class="form" data-f="chk"><div class="small muted">Mood</div>${rateBtns('mood',F.mood)}<div class="small muted">Energy</div>${rateBtns('energy',F.energy)}
-      <input type="text" id="f-win" maxlength="160" placeholder="One win today (even small)" value="${esc(v&&v.win||'')}"><input type="text" id="f-blk" maxlength="160" placeholder="What got in the way?" value="${esc(v&&v.block||'')}"><button class="btn pri">Save</button></form>`;
+      <input type="text" id="f-win" maxlength="160" placeholder="One win today (even small)" value="${esc(v&&v.win||'')}"><input type="text" id="f-blk" maxlength="160" placeholder="What got in the way?" value="${esc(v&&v.block||'')}"><button class="btn pri">Close the day</button></form>`;
     if(k.p==='fit')extra=`<form class="form" data-f="fit"><div class="small muted">How do you feel in this fit?</div>${rateBtns('conf',F.conf)}<button class="btn pri">Save</button></form>`;
-  }else if(v){const bits=[];if(v.note)bits.push(esc(v.note));if(v.conf)bits.push('confidence '+v.conf+'/5');if(v.mood)bits.push(`mood ${v.mood} · energy ${v.energy}`);if(v.win)bits.push('Win: '+esc(v.win));
+  }else if(v){const bits=[];if(v.lv)bits.push('L'+v.lv+' '+LEVELS[v.lv-1][1]);if(v.note)bits.push(esc(v.note));if(v.conf)bits.push('felt '+v.conf+'/5');if(v.mood)bits.push(`mood ${v.mood} · energy ${v.energy}`);if(v.win)bits.push('Win: '+esc(v.win));
     if(bits.length)extra=`<div class="noteview">${bits.join(' · ')}</div>`}
-  const icon=done?ck:(k.p==='photo'||k.p==='fit'?cam:'');
+  const icon=done?ck:((k.p==='fit'||(k.p==='skin'&&sp))?cam:'');
   return `<div class="task${done?' done':''}"><button class="tick" data-act="task" data-k="${k.id}" aria-label="${done?'Undo':'Complete'} ${esc(k.t)}">${icon}</button>
    <div><div class="tt">${esc(k.t)}</div><div class="ts">${esc(k.s)}</div>${tag}</div>${right}${extra}</div>`}
 
 function vToday(){
-  const t=today(),d=DAY(t),ty=typeOf(t),m=monOf(t),w=WK(m),cb=comeback(t),prevRetro=WK(addDays(m,-7)).retro;
-  let g='',rows=tasksFor(t).map(k=>{let h='';if(k.g!==g){g=k.g;h=`<div class="grp">${esc(g)}</div>`}return h+taskRow(t,k)}).join('');
+  const t=today(),d=DAY(t),ty=typeOf(t),m=monOf(t),w=WK(m),prevRetro=WK(addDays(m,-7)).retro,ts=tasksFor(t),dow=(parse(t).getDay()+6)%7;
+  const grp=(g,title,sub,cls)=>{const rows=ts.filter(k=>k.g===g);if(!rows.length)return '';const done=rows.filter(k=>isDone(t,k.id)).length;
+    return `<div class="pillar ${cls}"><div class="ph"><div><h3>${title}</h3><div class="ts">${sub}</div></div><b>${done}/${rows.length}</b></div><div class="list">${rows.map(k=>taskRow(t,k)).join('')}</div></div>`};
   let top='';
   if(prevRetro&&prevRetro.fix)top+=`<div class="banner acc"><b>This week’s fix</b>${esc(prevRetro.fix)}</div>`;
-  if(cb)top+=`<div class="banner acc"><b>Comeback mode</b>Two missed days. Today only these 3 count: morning skin, gym, one conversation. Do them and you’re back.</div>`;
-  const dow=(parse(t).getDay()+6)%7;
-  if(dow<=3&&!(w.wk&&w.wk.plan))top+=`<div class="card hot"><h3>Weekend lock</h3><p class="sub">Set one plan outside the house for this weekend by Thursday night, or lose 50 XP.</p><form class="row" data-f="wk" style="margin-top:8px"><input type="text" id="f-wk" maxlength="120" placeholder="e.g. Saturday badminton + café after"><button class="btn pri">Lock</button></form></div>`;
-  else if(w.wk&&w.wk.plan&&dow>=4)top+=`<div class="banner ok"><b>Weekend plan</b>${esc(w.wk.plan)}</div>`;
+  if(comeback(t)&&ty!=='heavy')top+=`<div class="banner acc"><b>Comeback day</b>Two days slipped. Today only gym, one social rep and morning skin count. That’s it.</div>`;
+  const wk=weekendPlan(m);
+  if(dow<=3&&!(wk&&wk.plan))top+=`<div class="card hot"><h3>Weekend plan</h3><p class="sub">Pick one plan outside the house by Thursday night. If you don’t, the app picks one for you on Friday.</p>
+    <div class="chips">${['Group activity on Saturday','Explore somewhere new','Invite someone for a walk or meal'].map(x=>`<button class="chip" data-act="wkpick" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+    <form class="row" data-f="wk" style="margin-top:8px"><input type="text" id="f-wk" maxlength="120" placeholder="Or write your own"><button class="btn pri">Lock</button></form></div>`;
+  else if(wk&&wk.plan&&dow>=4)top+=open==='wk'?`<div class="card hot"><h3>Change your weekend plan</h3><form class="row" data-f="wk" style="margin-top:8px"><input type="text" id="f-wk" maxlength="120" placeholder="Your plan" value="${esc(wk.plan)}"><button class="btn pri">Lock</button></form></div>`
+    :`<div class="banner ok"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b>${wk.auto?'The app picked your weekend':'Weekend plan'}</b>${esc(wk.plan)}</div><button class="btn sm ghost" data-act="wkchange">Change</button></div></div>`;
   const sq=d.sq;
-  const dice=`<div class="card"><div class="dice"><div class="die">${sq?(sq.done?'✓':'!'):'?'}</div><div><div class="tt">${sq?esc(sq.text):'Side quest'}</div><div class="ts">${sq?(sq.done?'Done. +15 XP':'You don’t get to reroll. +15 XP'):'Roll once a day. Whatever it says, you do.'}</div></div>
+  const dice=`<div class="card"><div class="dice"><div class="die">${sq?(sq.done?'✓':'!'):'?'}</div><div><div class="tt">${sq?esc(sq.text):'Side quest (bonus)'}</div><div class="ts">${sq?(sq.done?'Done. +15 XP':'No rerolls. +15 XP'):'Roll once a day. Whatever it says, you do.'}</div></div>
    ${sq?(sq.done?'':'<button class="btn pri sm" data-act="sqdone">Done</button>'):'<button class="btn pri" data-act="roll">Roll</button>'}</div></div>`;
-  return `<section class="sec"><h2>Today</h2>${top}<div class="seg" role="group" aria-label="Day type">${TYPES.map(([k,l])=>`<button data-act="type" data-v="${k}" aria-pressed="${ty===k}">${l}</button>`).join('')}</div>
-   <div class="list" style="margin-top:0">${rows}</div>${dice}</section>`}
+  return `<section class="sec"><div class="row" style="justify-content:space-between"><h2>Today</h2><button class="btn sos" data-act="sos">🆘 I’m spiralling</button></div>${top}
+   <div class="seg seg4" role="group" aria-label="Day type">${TYPES.map(([k,l])=>`<button data-act="type" data-v="${k}" aria-pressed="${ty===k}">${l}</button>`).join('')}</div>
+   ${grp('body','Body','Gym and protein, straight from Rebirth','pb')}${grp('social','Social','One rep a day. Small is fine.','ps')}${grp('glow','Glow','Skin, hair, style','pg')}${grp('close','Close the day','','pc')}
+   ${dice}</section>`}
+
+function commitCard(m,q){const w=WK(m),c=cc(m,q.id),done=c>=q.n;let ctrl=`<b>${Math.min(c,q.n)}/${q.n}</b>`,body='';
+  if(q.k==='anchor'||q.k==='connect'||q.k==='note'){ctrl+=`<button class="btn pri" data-act="qopen" data-q="${q.id}">Log</button>`;
+    if(open==='q-'+q.id){
+      if(q.k==='anchor')body+=`<form class="form" data-f="anchor" style="border:0"><input type="text" id="f-an" maxlength="120" placeholder="What and where? e.g. Badminton, Koramangala"><label class="row small"><input type="checkbox" id="f-anh" ${((SET().hob||{})[monthNo()]||{}).social?'checked':''}> This was also my hobby session</label><button class="btn pri">Save</button></form>`;
+      if(q.k==='connect')body+=`<form class="form" data-f="connect" style="border:0"><div class="row">${['Invited someone','Followed up','Said yes to an invite','Organised a plan'].map(x=>`<button type="button" class="btn sm" data-act="rate" data-k="ctype" data-v="${x}" aria-pressed="${F.ctype===x}">${x}</button>`).join('')}</div><input type="text" id="f-cn" maxlength="140" placeholder="Who and what? (A no still counts.)"><button class="btn pri">Save</button></form>`;
+      if(q.k==='note')body+=`<form class="row" data-f="qnote" data-q="${q.id}" style="margin-top:8px"><input type="text" id="f-qn" maxlength="160" placeholder="What did you do? e.g. 3 chords, 2 km"><button class="btn pri">Save</button></form>`}
+    const log=(w.log||{})[q.id]||[];if(log.length)body+=`<div class="mini">${log.map(n=>`<div>${fmt(n.d)} · ${n.type?'<b>'+esc(n.type)+'</b> · ':''}${esc(n.text)}${n.hob?' · counted as hobby':''}</div>`).join('')}</div>`}
+  else if(q.k==='retro')ctrl+=`<button class="btn" data-act="goretro">Open</button>`;
+  return `<div class="q${done?' done':''}"><div class="qrow"><div><div class="tt">${esc(q.t)}</div><div class="ts">${esc(q.s)}${q.xp?' · +'+q.xp+' XP':''}</div></div><div class="ctr">${ctrl}</div></div>
+   <div class="pips">${Array.from({length:q.n},(_,i)=>`<i class="${i<c?'on':''}"></i>`).join('')}</div>${body}</div>`}
+function optCard(m,q){const w=WK(m),done=!!(w.o||{})[q.id];let ctrl='',body='';
+  if(q.k==='idea'){ctrl=`<button class="btn ${done?'':'pri'} sm" data-act="otog" data-q="new">${done?'Done ✓':'Did it'}</button>`;body=`<div class="idea"><span>${w.idea?esc(w.idea):'Roll for an idea, or do your own thing'}</span><button class="btn sm" data-act="idea">${w.idea?'Another':'Idea'}</button></div>`}
+  else if(q.k==='count')ctrl=`<button class="btn ${done?'':'pri'} sm" data-act="otog" data-q="${q.id}">${done?'Done ✓':'Did it'}</button>`;
+  else if(q.k==='photo'){ctrl=`<button class="btn pri sm" data-act="qphoto" data-q="${q.id}">Photo</button>`;const im=(w.imgs||{})[q.id]||[];if(im.length)body=`<div class="imgs">${im.map(x=>`<img src="${x.thumb}" alt="" data-act="view" data-path="${esc(x.path||'')}">`).join('')}</div>`}
+  else if(q.k==='verdict'){ctrl=`<button class="btn pri sm" data-act="qopen" data-q="askfit">Log</button>`;
+    if(open==='q-askfit')body+=`<form class="form" data-f="verdict" style="border:0"><div class="row">${['Works','Fix it','Change it'].map(v=>`<button type="button" class="btn sm" data-act="rate" data-k="verdict" data-v="${v}" aria-pressed="${F.verdict===v}">${v}</button>`).join('')}</div><input type="text" id="f-vw" maxlength="60" placeholder="Who did you ask?"><input type="text" id="f-vn" maxlength="160" placeholder="What did they say exactly?"><button class="btn pri">Save</button></form>`;
+    const vs=w.verdicts||[];if(vs.length)body+=`<div class="mini">${vs.map(v=>`<div><b>${esc(v.v)}</b> · ${esc(v.who)}: ${esc(v.note)}</div>`).join('')}</div>`}
+  else if(q.k==='voice'){ctrl=REC?`<button class="btn pri sm" data-act="recstop">Stop · <span id="recsec">${REC.sec}s</span></button>`:`<button class="btn pri sm" data-act="rec">${w.voice?'Redo':'Record'}</button>`;
+    if(w.voice)body=`<div class="row" style="margin-top:8px"><button class="btn sm" data-act="play" data-path="${esc(w.voice.path)}">Play (${w.voice.sec}s)</button></div><div id="aud"></div>`}
+  return `<div class="q${done?' done':''}"><div class="qrow"><div><div class="tt">${esc(q.t)}</div><div class="ts">${esc(q.s)} · +${q.xp} XP</div></div><div class="ctr">${ctrl}</div></div>${body}</div>`}
 
 function vWeek(){
-  const t=today(),m=monOf(t),w=WK(m),sc=wScore(m),wn=Math.max(1,Math.ceil(dayNo(t)/7));
-  const qs=QUESTS.map(q=>{const c=(w.c||{})[q.id]||0,done=c>=q.n;let body='',ctrl='';
-    if(q.k==='note'){ctrl=`<button class="btn pri" data-act="qopen" data-q="${q.id}">Log</button>`;
-      if(open==='q-'+q.id)body+=`<form class="row" data-f="qnote" data-q="${q.id}" style="margin-top:8px"><input type="text" id="f-qn" maxlength="160" placeholder="What did you do? e.g. 3 chords, 2 km"><button class="btn pri">Save</button></form>`;
-      const notes=(w.notes||{})[q.id]||[];if(notes.length)body+=`<div class="mini">${notes.map(n=>`<div>${fmt(n.d)} · ${esc(n.text)}</div>`).join('')}</div>`}
-    else if(q.k==='verdict'){ctrl=`<button class="btn pri" data-act="qopen" data-q="${q.id}">Log</button>`;
-      if(open==='q-'+q.id)body+=`<form class="form" data-f="verdict" style="margin-top:8px;border:0"><div class="row">${['Works','Fix it','Change it'].map(v=>`<button type="button" class="btn sm" data-act="rate" data-k="verdict" data-v="${v}" aria-pressed="${F.verdict===v}">${v}</button>`).join('')}</div><input type="text" id="f-vw" maxlength="60" placeholder="Who did you ask?"><input type="text" id="f-vn" maxlength="160" placeholder="What did they say exactly?"><button class="btn pri">Save</button></form>`;
-      const vs=w.verdicts||[];if(vs.length)body+=`<div class="mini">${vs.map(v=>`<div><b>${esc(v.v)}</b> · ${esc(v.who)}: ${esc(v.note)}</div>`).join('')}</div>`}
-    else if(q.k==='idea'){ctrl=`<button class="btn" data-act="qm" data-q="${q.id}" aria-label="Remove one">−</button><b>${c}/${q.n}</b><button class="btn pri" data-act="qp" data-q="${q.id}">+</button>`;
-      body=`<div class="idea"><span>${w.idea?esc(w.idea):'Roll for an idea, or do your own thing'}</span><button class="btn sm" data-act="idea">${w.idea?'Another':'Idea'}</button></div>`}
-    else if(q.k==='voice'){
-      if(REC)ctrl=`<button class="btn pri" data-act="recstop">Stop · <span id="recsec">${REC.sec}s</span></button>`;else ctrl=`<button class="btn pri" data-act="rec">${w.voice?'Redo':'Record'}</button>`;
-      if(w.voice)body=`<div class="row" style="margin-top:8px"><button class="btn sm" data-act="play" data-path="${esc(w.voice.path)}">Play (${w.voice.sec}s)</button></div><div id="aud"></div>`}
-    else if(q.k==='photo'){ctrl=`<b>${c}/${q.n}</b><button class="btn pri" data-act="qphoto" data-q="${q.id}">Photo</button>`;
-      const im=(w.imgs||{})[q.id]||[];if(im.length)body=`<div class="imgs">${im.map(x=>`<img src="${x.thumb}" alt="" data-act="view" data-path="${esc(x.path||'')}">`).join('')}</div>`}
-    else if(q.k==='glow'){ctrl=`<b>${c}/${q.n}</b><button class="btn" data-act="goskin">Open</button>`}
-    else ctrl=`<button class="btn" data-act="qm" data-q="${q.id}" aria-label="Remove one">−</button><b>${c}/${q.n}</b><button class="btn pri" data-act="qp" data-q="${q.id}">+</button>`;
-    if(q.k==='note'||q.k==='verdict')ctrl=`<b>${c}/${q.n}</b>`+ctrl;
-    return `<div class="q${done?' done':''}"><div class="qrow"><div><div class="tt">${esc(q.t)}</div><div class="ts">${esc(q.s)} · +${q.xp} XP</div></div><div class="ctr">${ctrl}</div></div>
-     <div class="pips">${Array.from({length:q.n},(_,i)=>`<i class="${i<c?'on':''}"></i>`).join('')}</div>${body}</div>`}).join('');
-  return `<section class="sec"><h2>Week ${wn} of 13</h2><p class="sub">${fmt(m)} – ${fmt(addDays(m,6))}. 80% of these by Sunday night passes the week.</p>
+  const t=today(),m=monOf(t),sc=wScore(m),wn=Math.max(1,Math.ceil(dayNo(t)/7));
+  return `<section class="sec"><h2>Week ${wn} of 13</h2><p class="sub">${fmt(m)} – ${fmt(addDays(m,6))}. Five commitments. 80% passes the week.</p>
    <p style="margin:12px 0 0"><span class="big">${Math.round(sc*100)}%</span> <span style="font-weight:700;color:${sc>=.8?'var(--ok)':'var(--acc)'}">${sc>=.8?'Week passed':'Not passed yet'}</span></p>
-   <div class="list">${qs}</div>${retro(m)}</section>`}
+   <div class="list">${COMMIT.map(q=>commitCard(m,q)).join('')}</div>
+   <div class="grp" style="margin-top:20px">Optional quests: bonus XP, no pressure</div><div class="list">${OPTIONAL.map(q=>optCard(m,q)).join('')}</div>
+   <div id="retro">${retro(m)}</div></section>`}
 
 function retro(m){
-  const w=WK(m),P=pillars(m),Pp=pillars(addDays(m,-7)),D=weekDays(m);
-  if(!D.length)return '';
+  const w=WK(m),P=pillars(m),Pp=pillars(addDays(m,-7)),D=weekDays(m);if(!D.length)return '';
   const avg=D.reduce((a,s)=>a+score(s),0)/D.length,overall=avg*.6+wScore(m)*.4,grade=overall>=.85?'A':overall>=.7?'B':overall>=.5?'C':'D';
-  const skip={};D.forEach(s=>tasksFor(s).forEach(t=>{if(!isDone(s,t.id))skip[t.t]=(skip[t.t]||0)+1}));
-  const worst=Object.entries(skip).sort((a,b)=>b[1]-a[1])[0];
-  const by=ty=>{const x=D.filter(s=>typeOf(s)===ty);return x.length?Math.round(x.reduce((a,s)=>a+score(s),0)/x.length*100):null};
-  const wfh=by('wfh'),off=by('office');
-  const best=D.slice().sort((a,b)=>score(b)-score(a))[0],low=D.slice().sort((a,b)=>score(a)-score(b))[0];
-  const chk=D.map(s=>(DAY(s).t||{}).chk).filter(Boolean),mood=chk.length?(chk.reduce((a,c)=>a+c.mood,0)/chk.length).toFixed(1):null;
-  const prevExists=weekDays(addDays(m,-7)).length>0;
-  return `<div class="card hot"><h3>Weekly retro</h3><p class="sub">Do this on Sunday. Claude’s full report lands Sunday 10 AM.</p>
+  const skip={};D.forEach(s=>tasksFor(s).forEach(t=>{if(!isDone(s,t.id))skip[t.t]=(skip[t.t]||0)+1}));const worst=Object.entries(skip).sort((a,b)=>b[1]-a[1])[0];
+  const reps=D.map(s=>(DAY(s).t||{}).soc).filter(Boolean),conf=reps.filter(r=>r.conf),avgC=conf.length?(conf.reduce((a,r)=>a+r.conf,0)/conf.length).toFixed(1):null;
+  const prevExists=weekDays(addDays(m,-7)).length>0,R=w.retro||{};
+  return `<div class="card hot"><h3>Sunday retro</h3><p class="sub">The grade is for the week, not for you. Claude’s report lands Sunday morning.</p>
    <p style="margin:10px 0 0"><span class="big">${grade}</span> <span class="muted">${Math.round(overall*100)}% overall</span></p>
    <div style="margin-top:8px">${Object.entries(P).map(([k,v])=>{const dlt=prevExists?Math.round((v-Pp[k])*100):null;return `<div class="statrow"><b>${k}</b><div class="bar ${v>=.7?'ok':''}"><i style="width:${Math.round(clamp(v,0,1)*100)}%"></i></div><div class="lv" style="color:var(--ink)">${Math.round(clamp(v,0,1)*100)}%${dlt!==null?`<div class="small" style="color:${dlt>=0?'var(--ok)':'var(--acc)'}">${dlt>=0?'+':''}${dlt}</div>`:''}</div></div>`}).join('')}</div>
-   <div class="mini" style="margin-top:10px">${worst?`<div>Most skipped: <b>${esc(worst[0])}</b> (${worst[1]}×)</div>`:''}${wfh!==null&&off!==null?`<div>WFH days ${wfh}% vs office days ${off}%</div>`:''}<div>Best day ${fmt(best)} (${Math.round(score(best)*100)}%), lowest ${fmt(low)} (${Math.round(score(low)*100)}%)</div>${mood?`<div>Average mood ${mood}/5 across ${chk.length} check-ins</div>`:''}</div>
-   <form class="form" data-f="retro" style="margin-top:10px;border-top:1px solid var(--line)"><label class="l" for="f-fix">One fix for next week. It gets pinned to Today.</label><input type="text" id="f-fix" maxlength="160" value="${esc(w.retro&&w.retro.fix||'')}" placeholder="e.g. Do the conversation task at the gym"><button class="btn pri">Save retro</button></form></div>`}
+   <div class="mini" style="margin-top:10px">${worst?`<div>Most skipped: <b>${esc(worst[0])}</b> (${worst[1]}×)</div>`:''}<div>${reps.length} social reps this week${avgC?`, felt ${avgC}/5 on average`:''}</div></div>
+   <form class="form" data-f="retro" style="margin-top:10px;border-top:1px solid var(--line)">
+    <label class="l" for="f-r1">What worked?</label><input type="text" id="f-r1" maxlength="160" value="${esc(R.worked||'')}">
+    <label class="l" for="f-r2">What got in the way?</label><input type="text" id="f-r2" maxlength="160" value="${esc(R.blocked||'')}">
+    <label class="l" for="f-fix">One change for next week (pinned to Today)</label><input type="text" id="f-fix" maxlength="160" value="${esc(R.fix||'')}" placeholder="e.g. Book badminton by Tuesday">
+    <button class="btn pri">Save retro</button></form></div>`}
 
-function vGrow(){
-  const S=SET(),mo=monthNo(),h=(S.hob||{})[mo]||{};
-  const sessions=k=>{let n=0;Object.keys(DOCS).forEach(id=>{if(id.startsWith('w-'))((DOCS[id].notes||{}).hobby||[]).forEach(x=>{if(monthNo(x.d)===k)n++})});return n};
+function vSocial(){
+  const S=SET(),mo=monthNo(),h=(S.hob||{})[mo]||{},t=today();
+  const allReps=[];Object.keys(DOCS).filter(id=>id.startsWith('d-')).sort().forEach(id=>{const r=(DOCS[id].t||{}).soc;if(r&&r.lv)allReps.push([id.slice(2),r])});
+  const byLv=[1,2,3,4].map(l=>allReps.filter(([,r])=>r.lv===l).length);
+  const weeks={};allReps.forEach(([s,r])=>{if(!r.conf)return;const m=monOf(s);(weeks[m]=weeks[m]||[]).push(r.conf)});
+  const trend=Object.keys(weeks).sort().slice(-6);
+  const hi=byLv.reduce((h,c,i)=>c?i:h,-1),next=hi<0?0:(byLv[hi]>=3?Math.min(3,hi+1):hi);
+  const repsH=`<div class="card"><h3>Social reps</h3><p class="sub">You’re training yourself to start things. Whether they say yes isn’t up to you.</p>
+   <div style="margin-top:8px">${LEVELS.map(([l,n,d],i)=>`<div class="statrow wide"><div><b>L${l} ${n}</b><div class="ts">${d}</div></div><div class="bar"><i style="width:${Math.min(100,byLv[i]/10*100)}%"></i></div><div class="lv" style="color:var(--ink)">${byLv[i]}</div></div>`).join('')}</div>
+   <div class="banner acc" style="margin-top:10px"><b>Next stretch</b>${hi>=0&&next===hi?`Keep going at L${next+1} until it feels normal (3 reps)`:`Try a few L${next+1} reps`}: ${esc(LEVELS[next][2].toLowerCase())}.</div>
+   ${trend.length?`<div class="small muted" style="margin-top:10px">How reps felt, week by week</div><div class="trend">${trend.map(m=>{const a=weeks[m].reduce((x,y)=>x+y,0)/weeks[m].length;return `<div><i style="height:${a/5*100}%"></i><span>${a.toFixed(1)}</span><small>${fmt(m)}</small></div>`}).join('')}</div>`:''}</div>`;
+  const sessions=k=>{let n=0;Object.keys(DOCS).forEach(id=>{if(id.startsWith('w-'))(((DOCS[id].log||{}).hobby)||[]).forEach(x=>{if(monthNo(x.d)===k)n++})});return n};
   let hob;
-  if(!h.name)hob=`<div class="card hot"><h3>Pick Month ${mo}’s hobby</h3><p class="sub">3 sessions a week for a month. Coral ones come with people, which helps the social side too.</p>
-   <div class="chips">${HOBBIES.map(([n,s])=>`<button class="chip${s?' soc':''}" data-act="hob" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+  if(!h.name)hob=`<div class="card hot"><h3>Pick Month ${mo}’s hobby</h3><p class="sub">2 sessions a week. Coral ones come with people, so they double as your social anchor.</p>
+   <div class="chips">${HOBBIES.map(([n,s])=>`<button class="chip${s?' soc':''}" data-act="hob" data-v="${esc(n)}" data-s="${s}">${esc(n)}</button>`).join('')}</div>
    <form class="row" data-f="hobc" style="margin-top:10px"><input type="text" id="f-hob" maxlength="40" placeholder="Or your own"><button class="btn pri">Set</button></form></div>`;
-  else{const ses=sessions(mo);hob=`<div class="card"><div class="small muted">Month ${mo} of 3</div><h3 style="font-size:34px;margin-top:2px">${esc(h.name)}</h3>
-   <div class="row" style="margin-top:6px"><span class="big" style="font-size:34px">${ses}</span><span class="muted">sessions this month (target 12)</span></div><div class="bar"><i style="width:${Math.min(100,ses/12*100)}%"></i></div>
-   ${ses<3?'<button class="btn sm ghost" data-act="hobchg" style="margin-top:10px">Change hobby</button>':''}
-   <div class="small muted" style="margin-top:12px">Month-end check: how much did you enjoy it?</div>${rateBtns('hstars',h.stars)}
-   <div class="row" style="margin-top:8px">${[['yes','Keep it'],['maybe','On and off'],['no','Done with it']].map(([k,l])=>`<button class="btn sm" data-act="hkeep" data-v="${k}" aria-pressed="${h.keep===k}">${l}</button>`).join('')}</div>
-   <form class="row" data-f="hline" style="margin-top:8px"><input type="text" id="f-hl" maxlength="140" placeholder="What surprised you about it?" value="${esc(h.line||'')}"><button class="btn">Save</button></form></div>`}
+  else{const ses=sessions(mo);hob=`<div class="card"><div class="small muted">Hobby · month ${mo} of 3</div><h3 style="font-size:34px;margin-top:2px">${esc(h.name)}</h3>
+   <div class="row" style="margin-top:6px"><span class="big" style="font-size:34px">${ses}</span><span class="muted">sessions this month (target 8)</span></div><div class="bar"><i style="width:${Math.min(100,ses/8*100)}%"></i></div>
+   ${ses<2?'<button class="btn sm ghost" data-act="hobchg" style="margin-top:10px">Change hobby</button>':''}
+   <div class="small muted" style="margin-top:12px">Month-end check: how much do you enjoy it?</div>${rateBtns('hstars',h.stars)}
+   <div class="row" style="margin-top:8px">${[['yes','Keep it'],['maybe','On and off'],['no','Done with it']].map(([k,l])=>`<button class="btn sm" data-act="hkeep" data-v="${k}" aria-pressed="${h.keep===k}">${l}</button>`).join('')}</div></div>`}
   const map=[1,2,3].filter(i=>(S.hob||{})[i]&&S.hob[i].name);
-  const mapH=`<div class="card"><h3>Interest map</h3><p class="sub">After 3 months: keep the ones you’d do without the app.</p>${map.length?map.map(i=>{const x=S.hob[i];return `<div class="trow"><div><div class="tt">Month ${i} · ${esc(x.name)}</div><div class="ts">${sessions(i)} sessions${x.keep?' · '+({yes:'keeping it',maybe:'on and off',no:'done'})[x.keep]:''}${x.line?' · “'+esc(x.line)+'”':''}</div></div><b style="font:700 20px var(--d)">${x.stars?x.stars+'/5':'–'}</b></div>`}).join(''):'<p class="small muted">Pick your first hobby above.</p>'}</div>`;
-  const lad=Object.entries(LADDERS).map(([k,L])=>{const reps=(S.lad||{})[k]||[];let cur=L.steps.findIndex((_,i)=>(reps[i]||[]).length<3);if(cur<0)cur=L.steps.length;
-    return `<div class="card"><h3>${L.t}</h3><p class="sub">${L.why}</p><div class="steps">${L.steps.map((st,i)=>{const r=(reps[i]||[]).length,done=r>=3,lock=i>cur;
-      return `<div class="step${done?' done':''}${lock?' lock':''}${i===cur?' cur':''}"><div class="n">${done?'✓':i+1}</div><div><div class="small" style="font-weight:600">${esc(st)}</div><div class="ts">${r}/3 reps</div></div>${!lock&&!done?`<button class="btn pri sm" data-act="lad" data-k="${k}" data-i="${i}">Did it</button>`:''}</div>`}).join('')}</div></div>`}).join('');
-  const P=PEOPLE().slice().sort((a,b)=>(a.last||'')<(b.last||'')?-1:1);
-  const ppl=`<div class="card"><h3>People</h3><p class="sub">Invest in the ones who reply. Nudge after 10 quiet days.</p>
-   ${P.map(p=>{const gap=p.last?diff(today(),p.last):null,stale=gap!==null&&gap>=10;return `<div class="trow"><div><div class="tt">${esc(p.n)}${stale?' <span class="tag">Reach out</span>':''}</div><div class="ts">${esc(p.where||'')}${p.last?` · last ${gap===0?'today':gap+'d ago'}`:''} · ${p.count||0} contacts${p.next?' · next: '+esc(p.next):''}</div></div>
-     <div class="row"><button class="btn sm" data-act="ptalk" data-id="${p.id}">Talked</button><button class="btn sm ghost" data-act="pnext" data-id="${p.id}" aria-label="Set next plan">Plan</button></div></div>${open==='pn-'+p.id?`<form class="row" data-f="pnext" data-id="${p.id}"><input type="text" id="f-pn" maxlength="80" placeholder="Next plan with ${esc(p.n)}" value="${esc(p.next||'')}"><button class="btn pri">Save</button></form>`:''}`}).join('')||'<p class="small muted">Add the people you meet: gym, badminton, office, events.</p>'}
-   <form class="row" data-f="padd" style="margin-top:10px"><input type="text" id="f-pa" maxlength="40" placeholder="Name"><input type="text" id="f-pw" maxlength="40" placeholder="Where you met"><button class="btn pri">Add</button></form></div>`;
-  return `<section class="sec"><h2>Grow</h2><p class="sub">Hobby of the month, your two ladders, and the people you’re building.</p>${hob}${mapH}${lad}${ppl}</section>`}
+  const mapH=map.length>1?`<div class="card"><h3>Interest map</h3>${map.map(i=>{const x=S.hob[i];return `<div class="trow"><div><div class="tt">Month ${i} · ${esc(x.name)}</div><div class="ts">${sessions(i)} sessions${x.keep?' · '+({yes:'keeping it',maybe:'on and off',no:'done'})[x.keep]:''}</div></div><b style="font:700 20px var(--d)">${x.stars?x.stars+'/5':'–'}</b></div>`}).join('')}</div>`:'';
+  const P=PEOPLE();
+  const ppl=`<div class="card"><h3>People</h3><p class="sub">Not a scoreboard. Just where you met, what you share, and the next easy step.</p>
+   ${P.map(p=>`<div class="person"><div class="tt">${esc(p.n)}${p.where?` <span class="ts">· ${esc(p.where)}</span>`:''}</div>${p.share?`<div class="ts">Shared: ${esc(p.share)}</div>`:''}
+     <div class="row" style="margin-top:6px;justify-content:space-between"><div class="small">${p.next?'Next: <b>'+esc(p.next)+'</b>':'<span class="muted">No next step yet</span>'}</div>
+     <div class="row">${p.next?`<button class="btn sm pri" data-act="pdone" data-id="${p.id}">Did it</button>`:''}<button class="btn sm ghost" data-act="pedit" data-id="${p.id}">Edit</button></div></div>
+     ${open==='pe-'+p.id?`<form class="form" data-f="pedit" data-id="${p.id}" style="border:0"><input type="text" id="f-ps" maxlength="80" placeholder="Shared interest" value="${esc(p.share||'')}"><input type="text" id="f-pn" maxlength="80" placeholder="Next low-pressure step" value="${esc(p.next||'')}"><div class="row"><button class="btn pri">Save</button><button type="button" class="btn ghost sm" data-act="pdel" data-id="${p.id}">${arm==='pdel-'+p.id?'Tap again to remove':'Remove'}</button></div></form>`:''}</div>`).join('')||'<p class="small muted">Add people you meet at badminton, the gym, work, events.</p>'}
+   <form class="form" data-f="padd" style="margin-top:10px"><div class="row"><input type="text" id="f-pa" maxlength="40" placeholder="Name"><input type="text" id="f-pw" maxlength="40" placeholder="Where you met"></div><input type="text" id="f-pnx" maxlength="80" placeholder="Next easy step, e.g. ask if he’s coming Saturday"><button class="btn">Add person</button></form></div>`;
+  return `<section class="sec"><h2>Social</h2><p class="sub">Reps, your recurring hobby, and the people you’re getting to know.</p>${repsH}${hob}${mapH}${ppl}</section>`}
 
 function vGlow(){
-  const tabs=`<div class="seg" role="group">${[['prog','Progress'],['fits','Fits'],['skin','Skin']].map(([k,l])=>`<button data-act="gv" data-v="${k}" aria-pressed="${glowView===k}">${l}</button>`).join('')}</div>`;
-  const S=SET(),n=dayNo(today());
-  if(glowView==='fits'){const fits=Object.keys(DOCS).filter(id=>id.startsWith('d-')&&DOCS[id].t&&DOCS[id].t.fit&&DOCS[id].t.fit.thumb).sort().reverse().map(id=>[id.slice(2),DOCS[id].t.fit]);
-    const vs=[];Object.keys(DOCS).filter(id=>id.startsWith('w-')).forEach(id=>(DOCS[id].verdicts||[]).forEach(v=>vs.push(v)));
-    const good=fits.filter(f=>f[1].conf>=4).length;
-    return `<section class="sec"><h2>Glow</h2>${tabs}<p class="sub" style="margin-top:10px">${fits.length} fits logged · ${good} you felt 4+/5 in. These become your wardrobe when LOMAX is built.</p>
-     ${fits.length?`<div class="grid">${fits.map(([s,f])=>`<button class="slot" data-act="view" data-path="${esc(f.path||'')}" data-thumb="1"><img src="${f.thumb}" alt=""><span class="lb">${fmt(s)}</span>${f.conf?`<span class="hr">${f.conf}/5</span>`:''}</button>`).join('')}</div>`:'<p class="small muted">Mark a day Office or Outing and log your fit.</p>'}
-     <div class="card"><h3>What people said</h3>${vs.length?`<div class="mini">${vs.slice(-12).reverse().map(v=>`<div><b>${esc(v.v)}</b> · ${esc(v.who)}: ${esc(v.note)}</div>`).join('')}</div>`:'<p class="small muted">Log verdicts from the Week tab.</p>'}</div></section>`}
-  if(glowView==='skin'){const m=monOf(today()),w=WK(m),sk=w.skin||{};
-    const hist=Object.keys(DOCS).filter(id=>id.startsWith('w-')&&DOCS[id].skin&&DOCS[id].skin.m).sort();
-    return `<section class="sec"><h2>Glow</h2>${tabs}<div class="card hot"><h3>This week’s skin check</h3><p class="sub">Daylight, no filter, same angle every week. 5 = clear, 1 = bad.</p>
-     <div class="row" style="margin-top:8px">${sk.thumb?`<img class="thumb" style="width:72px;height:72px" src="${sk.thumb}" alt="" data-act="view" data-path="${esc(sk.path||'')}">`:''}<button class="btn" data-act="skinphoto">${sk.thumb?'Retake':'Face photo'}</button></div>
-     <form class="form" data-f="skin" style="border:0"><div class="small muted">Marks</div>${rateBtns('m',F.m??sk.m)}<div class="small muted">Tan</div>${rateBtns('tn',F.tn??sk.t)}<div class="small muted">Blackheads</div>${rateBtns('b',F.b??sk.b)}<button class="btn pri">Save check</button></form></div>
-     <div class="card"><h3>Trend</h3>${hist.length?hist.map(id=>{const x=DOCS[id].skin;return `<div class="trow"><div class="tt">Week of ${fmt(id.slice(2))}</div><div class="small">marks ${x.m} · tan ${x.t} · blackheads ${x.b}</div></div>`}).join(''):'<p class="small muted">Your first check starts the trend.</p>'}
-     ${hist.length>=6&&(()=>{const a=DOCS[hist[0]].skin,b=DOCS[hist[hist.length-1]].skin;return (b.m+b.t+b.b)<=(a.m+a.t+a.b)})()?'<div class="banner acc"><b>6 weeks, no improvement</b>Time to see your doctor about the routine.</div>':''}</div></section>`}
-  const ph=S.photos||{},keys=SLOTS.filter(s=>ph[s]),first=keys[0],last=keys.length>1?keys[keys.length-1]:null;
-  return `<section class="sec"><h2>Glow</h2>${tabs}<p class="sub" style="margin-top:10px">Same spot, same light, same pose, every 14 days. You vs you, no scores.</p>
+  const S=SET(),n=dayNo(today()),ph=S.photos||{},keys=SLOTS.filter(s=>ph[s]&&ph[s].thumb),first=keys[0],last=keys.length>1?keys[keys.length-1]:null;
+  const t=today(),routine=['am','pm','hair'].map(id=>`<span class="pill ${isDone(t,id)?'on':''}">${TASKS.find(x=>x.id===id).t}</span>`).join('');
+  const days=[];for(let s=START();s<=t&&s<=addDays(START(),89);s=addDays(s,1))days.push(s);
+  const skinPct=days.length?Math.round(days.reduce((a,s)=>a+(isDone(s,'am')?1:0)+(isDone(s,'pm')?1:0),0)/(2*days.length)*100):0;
+  const due=SLOTS.find(s=>!ph[s]&&n>=s&&n<s+14);const rateSlot=keys.length?keys[keys.length-1]:null,rs=rateSlot!==null?ph[rateSlot]:null;
+  const prog=`<div class="card"><h3>Progress photos</h3><p class="sub">Every 14 days. Same spot, same light, same pose. You vs you.</p>
    <div class="cmp"><figure>${first!==undefined?`<img src="${ph[first].thumb}" alt=""><figcaption>Day ${first}</figcaption>`:'Day 0 goes here'}</figure><figure>${last!==null?`<img src="${ph[last].thumb}" alt=""><figcaption>Day ${last}</figcaption>`:'Your latest goes here'}</figure></div>
-   <div class="grid">${SLOTS.map(s=>{const due=!ph[s]&&n>=s&&n<s+14;return `<button class="slot${due?' due':''}" data-act="slot" data-v="${s}">${ph[s]?`<img src="${ph[s].thumb}" alt=""><span class="lb">Day ${s}</span>`:`Day ${s}${due?'<br>due now':''}`}</button>`}).join('')}</div>
-   <p class="small muted">Tap a slot to add or replace its photo.</p></section>`}
+   <div class="grid">${SLOTS.map(s=>`<button class="slot${s===due?' due':''}" data-act="slot" data-v="${s}">${ph[s]&&ph[s].thumb?`<img src="${ph[s].thumb}" alt=""><span class="lb">Day ${s}</span>`:`Day ${s}${s===due?'<br>due now':''}`}</button>`).join('')}</div>
+   ${rs?`<form class="form" data-f="skin" style="border:0;margin-top:8px"><div class="small" style="font-weight:600">Skin on Day ${rateSlot} (5 = clear)</div><div class="small muted">Marks</div>${rateBtns('m',F.m??rs.m)}<div class="small muted">Tan</div>${rateBtns('tn',F.tn??rs.t)}<div class="small muted">Blackheads</div>${rateBtns('b',F.b??rs.b)}<button class="btn">Save skin rating</button></form>`:''}
+   ${keys.filter(k=>ph[k].m).length>1?`<div class="mini">${keys.filter(k=>ph[k].m).map(k=>`<div>Day ${k}: marks ${ph[k].m} · tan ${ph[k].t} · blackheads ${ph[k].b}</div>`).join('')}</div>`:''}</div>`;
+  const fits=Object.keys(DOCS).filter(id=>id.startsWith('d-')&&DOCS[id].t&&DOCS[id].t.fit&&DOCS[id].t.fit.thumb).sort().reverse().map(id=>[id.slice(2),DOCS[id].t.fit]);
+  const rep=fits.filter(f=>f[1].rep).length,vs=[];Object.keys(DOCS).filter(id=>id.startsWith('w-')).forEach(id=>(DOCS[id].verdicts||[]).forEach(v=>vs.push(v)));
+  const style=`<div class="card"><h3>Style</h3><p class="sub">Goal: 3 repeatable outfits you feel good in. Tap ★ on a fit to mark it repeatable. <b style="color:var(--ink)">${rep}/3</b></p>
+   ${fits.length?`<div class="grid">${fits.map(([s,f])=>`<div class="slot" style="cursor:default"><img src="${f.thumb}" alt="" data-act="view" data-path="${esc(f.path||'')}" style="cursor:pointer"><span class="lb">${fmt(s)}${f.conf?' · '+f.conf+'/5':''}</span><button class="star ${f.rep?'on':''}" data-act="rep" data-v="${s}" aria-label="Repeatable outfit">★</button></div>`).join('')}</div>`:'<p class="small muted">Mark a day Office or Outing and log your fit.</p>'}
+   ${vs.length?`<div class="mini">${vs.slice(-8).reverse().map(v=>`<div><b>${esc(v.v)}</b> · ${esc(v.who)}: ${esc(v.note)}</div>`).join('')}</div>`:''}</div>`;
+  const reps=S.selfie||[];let cur=SELFIE.findIndex((_,i)=>(reps[i]||[]).length<3);if(cur<0)cur=SELFIE.length;
+  const lad=`<div class="card"><h3>Selfie ladder</h3><p class="sub">Camera confidence, one rung at a time. 3 reps unlock the next.</p><div class="steps">${SELFIE.map((st,i)=>{const r=(reps[i]||[]).length,done=r>=3,lock=i>cur;
+      return `<div class="step${done?' done':''}${lock?' lock':''}${i===cur?' cur':''}"><div class="n">${done?'✓':i+1}</div><div><div class="small" style="font-weight:600">${esc(st)}</div><div class="ts">${r}/3 reps</div></div>${!lock&&!done?`<button class="btn pri sm" data-act="lad" data-i="${i}">Did it</button>`:''}</div>`}).join('')}</div></div>`;
+  return `<section class="sec"><h2>Glow</h2><p class="sub">Today: ${routine}</p><div class="row" style="margin-top:8px"><span class="big" style="font-size:34px">${skinPct}%</span><span class="muted">skin routine done since Day 1 (target 85%)</span></div>${prog}${style}${lad}</section>`}
 
 function vMe(){
   const S=SET(),X=xp(),t=today(),n=dayNo(t);
-  const sheet=`<div class="card"><h3>Character sheet</h3><p class="sub">Level ${lvl(X.total)} · ${X.total} XP earned${X.pen?` · ${X.pen} lost to missed weekend locks`:''}</p>
+  const sheet=`<div class="card"><h3>Character sheet</h3><p class="sub">Level ${lvl(X.total)} · ${X.total} XP earned</p>
    <div style="margin-top:8px">${STATS.map(([k,l,why])=>{const v=X.st[k],L=Math.floor(v/150)+1;return `<div class="statrow"><div><b>${l}</b><div class="ts">${why}</div></div><div class="bar"><i style="width:${(v%150)/1.5}%"></i></div><div class="lv">Lv ${L}</div></div>`}).join('')}</div></div>`;
+  let secured=0;for(let s=START();s<=t;s=addDays(s,1))if(score(s)>=.7)secured++;
+  let anchors=0,invites=0;Object.keys(DOCS).forEach(id=>{if(id.startsWith('w-')){anchors+=(DOCS[id].c||{}).anchor||0;(((DOCS[id].log||{}).connect)||[]).forEach(x=>{if(/Invited|Organised/.test(x.type||''))invites++})}
+    if(id.startsWith('d-')){const r=(DOCS[id].t||{}).soc;if(r&&r.lv>=3)invites++}});
+  const rep=Object.keys(DOCS).filter(id=>id.startsWith('d-')&&DOCS[id].t&&DOCS[id].t.fit&&DOCS[id].t.fit.rep).length;
   const days=[];for(let s=START();s<=t&&s<=addDays(START(),89);s=addDays(s,1))days.push(s);
-  const nd=Math.max(1,days.length),skinPct=days.reduce((a,s)=>a+(isDone(s,'am')?1:0)+(isDone(s,'pm')?1:0),0)/(2*nd);
-  let sport=0,hob=0;Object.keys(DOCS).forEach(id=>{if(id.startsWith('w-')){sport+=(DOCS[id].c||{}).sport||0;hob+=((DOCS[id].notes||{}).hobby||[]).length}});
-  const fits4=Object.keys(DOCS).filter(id=>id.startsWith('d-')&&DOCS[id].t&&DOCS[id].t.fit&&DOCS[id].t.fit.conf>=4).length;
-  const ppl=PEOPLE().filter(p=>(p.count||0)>=3).length,photos=Object.keys(S.photos||{}).length;
-  const TG=[['Skin routine done',Math.round(skinPct*100),85,'%'],['Sport sessions',sport,20,''],['Fits you felt 4+/5 in',fits4,10,''],['People with 3+ contacts',ppl,3,''],['Hobby sessions',hob,36,''],['Progress photos',photos,8,'']];
-  const targets=`<div class="card"><h3>Day-90 targets</h3><p class="sub">What all the logging is for.</p>${TG.map(([l,v,goal,u])=>`<div class="statrow"><div class="small" style="font-weight:600">${l}</div><div class="bar ${v>=goal?'ok':''}"><i style="width:${Math.min(100,v/goal*100)}%"></i></div><div class="lv" style="color:var(--ink);font-size:15px">${v}${u}/${goal}${u}</div></div>`).join('')}</div>`;
+  const skinPct=days.length?Math.round(days.reduce((a,s)=>a+(isDone(s,'am')?1:0)+(isDone(s,'pm')?1:0),0)/(2*days.length)*100):0;
+  const TG=[['Secured days',secured,60,''],['Group sessions',anchors,20,''],['Invites and plans (a no counts)',invites,6,''],['Repeatable outfits',rep,3,''],['Skin routine',skinPct,85,'%'],['Progress photos',Object.keys(S.photos||{}).length,8,'']];
+  const targets=`<div class="card"><h3>Day-90 targets</h3><p class="sub">What all the logging is for. Adjust if life gets heavy.</p>${TG.map(([l,v,g,u])=>`<div class="statrow"><div class="small" style="font-weight:600">${l}</div><div class="bar ${v>=g?'ok':''}"><i style="width:${Math.min(100,v/g*100)}%"></i></div><div class="lv" style="color:var(--ink);font-size:15px">${v}${u}/${g}${u}</div></div>`).join('')}</div>`;
   const shop=S.shop||DEFAULT_SHOP;
   const shopH=`<div class="card"><h3>Reward shop</h3><p class="sub">Spend XP on rewards you set. Balance: <b style="color:var(--ink)">${X.bal} XP</b></p>
    ${shop.map(r=>`<div class="trow"><div><div class="tt">${esc(r.n)}</div><div class="ts">${r.c} XP</div></div><div class="row">${arm==='claim-'+r.id?`<button class="btn pri sm" data-act="claim" data-id="${r.id}">Confirm</button>`:`<button class="btn sm" data-act="claimarm" data-id="${r.id}" ${X.bal<r.c?'disabled':''}>Claim</button>`}<button class="btn sm ghost" data-act="rdel" data-id="${r.id}" aria-label="Remove reward">×</button></div></div>`).join('')}
-   <form class="row" data-f="radd" style="margin-top:10px"><input type="text" id="f-rn" maxlength="40" placeholder="Reward"><input type="number" id="f-rc" min="50" step="50" placeholder="XP" style="max-width:90px"><button class="btn">Add</button></form>
-   ${(S.claims||[]).length?`<div class="mini">${S.claims.slice(-5).reverse().map(c=>`<div>${fmt(c.at)} · ${esc(c.n)} (−${c.c})</div>`).join('')}</div>`:''}</div>`;
-  const mo=S.mo;let moH;
-  if(!mo)moH=`<div class="card"><h3>Move-on counter</h3><p class="sub">Private. Days since you last checked her profile. A slip doesn’t erase your progress; it’s logged.</p><button class="btn pri" data-act="mostart" style="margin-top:8px">Start counting from today</button></div>`;
-  else{const rel=(mo.rel||[]).slice().sort(),lastR=rel.length?rel[rel.length-1]:mo.start,clean=diff(t,lastR);let longest=0,prev=mo.start;rel.concat([t]).forEach(r=>{longest=Math.max(longest,diff(r,prev));prev=r});
-    moH=`<div class="card"><h3>Move-on counter</h3><div class="row" style="margin-top:6px"><span class="big">${clean}</span><span class="muted">clean days · longest ${longest} · ${rel.length} slips since ${fmt(mo.start)}</span></div>
-     ${arm==='slip'?'<button class="btn" data-act="slip" style="margin-top:8px">Yes, log a slip today</button>':'<button class="btn ghost sm" data-act="sliparm" style="margin-top:8px">I checked her profile</button>'}</div>`}
+   <form class="row" data-f="radd" style="margin-top:10px"><input type="text" id="f-rn" maxlength="40" placeholder="Reward"><input type="number" id="f-rc" min="50" step="50" placeholder="XP" style="max-width:90px"><button class="btn">Add</button></form></div>`;
   const L=S.letter||{},openDay=addDays(START(),89),canOpen=t>=openDay;
-  let letH;
-  if(L.sealed)letH=`<div class="card"><h3>Letter to Day 90</h3>${canOpen?`<p class="sub">Sealed ${fmt(L.sealed)}. It’s time.</p><div class="banner ok" style="white-space:pre-wrap">${esc(L.text)}</div>`:`<p class="sub">Sealed ${fmt(L.sealed)}. Opens ${fmt(openDay)}, in ${diff(openDay,t)} days.</p>`}</div>`;
-  else letH=`<div class="card"><h3>Letter to Day 90</h3><p class="sub">Write to the version of you who finished. Once sealed, you can’t read it until Day 90.</p><form class="form" data-f="letter" style="border:0"><textarea id="f-let" maxlength="4000" placeholder="Where you are today, what hurts, what you want him to have done...">${esc(L.draft||'')}</textarea><div class="row"><button class="btn" data-act="ldraft" type="button">Save draft</button><button class="btn pri">${arm==='seal'?'Confirm seal':'Seal it'}</button></div></form></div>`;
-  const audits=[1,2,3].map(i=>`<div class="ms${(S.audit||{})[i]?' done':''}"><button class="tick${(S.audit||{})[i]?' on':''}" data-act="audit" data-v="${i}" aria-label="Month ${i} audit">${(S.audit||{})[i]?ck:''}</button><span>Month ${i}: mute or unfollow accounts that make you feel worse, friends’ stories included for now</span></div>`).join('');
+  const letH=L.sealed?`<div class="card"><h3>Letter to Day 90</h3>${canOpen?`<p class="sub">Sealed ${fmt(L.sealed)}. It’s time.</p><div class="banner ok" style="white-space:pre-wrap">${esc(L.text)}</div>`:`<p class="sub">Sealed ${fmt(L.sealed)}. Opens ${fmt(openDay)}, in ${diff(openDay,t)} days.</p>`}</div>`
+   :`<div class="card"><h3>Letter to Day 90</h3><p class="sub">Write to the version of you who finished. Once sealed, you can’t read it until Day 90.</p><form class="form" data-f="letter" style="border:0"><textarea id="f-let" maxlength="4000" placeholder="Where you are today, what you want him to have done...">${esc(L.draft||'')}</textarea><div class="row"><button class="btn" data-act="ldraft" type="button">Save draft</button><button class="btn pri">${arm==='seal'?'Confirm seal':'Seal it'}</button></div></form></div>`;
   const wins=[];Object.keys(DOCS).filter(id=>id.startsWith('d-')).sort().reverse().forEach(id=>{const c=(DOCS[id].t||{}).chk;if(c&&c.win)wins.push([id.slice(2),c.win])});
+  let resets=0;Object.keys(DOCS).forEach(id=>{if(id.startsWith('d-'))resets+=(DOCS[id].rs||[]).length+(DOCS[id].rsn||0)});
+  const audits=[1,2,3].map(i=>`<div class="ms${(S.audit||{})[i]?' done':''}"><button class="tick${(S.audit||{})[i]?' on':''}" data-act="audit" data-v="${i}" aria-label="Month ${i} audit">${(S.audit||{})[i]?ck:''}</button><span>Month ${i}: mute or unfollow accounts that make you feel worse</span></div>`).join('');
   const plan=PHASES.map(p=>`<div class="card${n>=p.a&&n<=p.b?' hot':''}"><h3>${p.n}</h3><div class="ts">Days ${p.a}–${p.b} · ${esc(p.goal)}</div><div style="margin-top:8px">${p.m.map(([id,tx])=>`<div class="ms${(S.ms||{})[id]?' done':''}"><button class="tick${(S.ms||{})[id]?' on':''}" data-act="ms" data-v="${id}" aria-label="Toggle milestone">${(S.ms||{})[id]?ck:''}</button><span>${esc(tx)}</span></div>`).join('')}</div></div>`).join('');
-  return `<section class="sec"><h2>You</h2>${sheet}${targets}${shopH}${moH}${letH}
-   <div class="card"><h3>Wins jar</h3><p class="sub">Open this on bad days.</p>${wins.length?`<div class="mini">${wins.slice(0,15).map(([s,w])=>`<div>${fmt(s)} · ${esc(w)}</div>`).join('')}</div>`:'<p class="small muted">Wins from your night check-ins land here.</p>'}</div>
+  const pushOn=typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('reset90.push')==='1';
+  return `<section class="sec"><h2>You</h2>${sheet}${targets}${shopH}${letH}
+   <div class="card"><h3>Wins jar</h3><p class="sub">Open this on bad days.${resets?` You’ve used the reset button ${resets}× and came back every time.`:''}</p>${wins.length?`<div class="mini">${wins.slice(0,15).map(([s,w])=>`<div>${fmt(s)} · ${esc(w)}</div>`).join('')}</div>`:'<p class="small muted">Wins from your night check-ins land here.</p>'}</div>
    <div class="card"><h3>Instagram audit</h3><p class="sub">Once a month. +40 XP.</p><div style="margin-top:6px">${audits}</div></div>
    <h2 style="font-size:26px;margin-top:22px">The 90-day plan</h2>${plan}
-   <div class="card"><h3>Settings</h3><div class="row" style="margin-top:8px"><label for="f-start" class="small">Day 1 is</label><input type="date" id="f-start" value="${START()}" style="max-width:180px"></div>
-   <p class="small muted" style="margin-top:10px">No login: this app only reads and writes your own rows. Sync: ${syncState}.</p><div class="row">${CFG.rebirthUrl?`<a class="btn" href="${esc(CFG.rebirthUrl)}" style="display:inline-grid;place-content:center;text-decoration:none">Open Rebirth</a>`:''}</div></div></section>`}
+   <div class="card"><h3>Settings</h3>
+   <div class="row" style="margin-top:8px"><label for="f-start" class="small">Day 1 is</label><input type="date" id="f-start" value="${START()}" style="max-width:180px"></div>
+   <div class="row" style="margin-top:10px"><button class="btn ${pushOn?'':'pri'}" data-act="push">${pushOn?'Reminders on ✓ (tap to re-sync)':'Turn on reminders'}</button></div>
+   <p class="small muted">Reminders: 8:30 AM skin, 6 PM gym and social, 10:30 PM close the day. On Android, install the app first (Chrome ⋮ → Install app).</p>
+   <p class="small muted">No login: this app only reads and writes your own rows. Sync: ${syncState}.</p>
+   ${CFG.rebirthUrl?`<a class="btn" href="${esc(CFG.rebirthUrl)}" style="display:inline-grid;place-content:center;text-decoration:none">Open Rebirth</a>`:''}</div></section>`}
 
-const VIEWS={today:vToday,week:vWeek,grow:vGrow,glow:vGlow,me:vMe};
-const NAV=[['today','Today','<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'],['week','Week','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],['grow','Grow','<path d="M12 21V9M12 9c0-4 3-6 7-6 0 4-3 6-7 6zM12 13c0-3-2-5-6-5 0 3 2 5 6 5z"/>'],['glow','Glow','<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/>'],['me','You','<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>']];
-function render(){if(!user)return;hero();$('#main').innerHTML=VIEWS[tab]();
-  $('#nav').innerHTML=NAV.map(([k,l,p])=>`<button data-act="tab" data-v="${k}" ${tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${p}</svg>${l}</button>`).join('');
-}
+function sos(){const r=RS;if(!r)return '';
+  return `<div class="sheet" role="dialog" aria-label="Reset"><div class="wrap">
+   <div class="row" style="justify-content:space-between;margin-top:14px"><h2 style="font-size:30px">Reset</h2><button class="btn ghost sm" data-act="sosclose">Close</button></div>
+   <p class="sub">90 seconds. No analysing, no essays. Just get back to your day.</p>
+   <div class="grp">1. What set it off?</div>${chips('trig',TRIG,r.trig)}
+   <div class="grp">2. What are you feeling?</div>${chips('feel',FEEL,r.feel)}
+   <div class="grp">How strong?</div><div class="rate">${[1,2,3,4,5].map(i=>`<button type="button" data-act="pick" data-k="int" data-v="${i}" class="${r.int>=i?'on':''}">${i}</button>`).join('')}</div>
+   <div class="banner ok" style="margin-top:16px"><b>Remember</b>${esc(r.line)}</div>
+   <div class="grp">3. What will you do in the next 10 minutes?</div>${chips('act',ACTS,r.act)}
+   <div class="row" style="margin-top:18px"><button class="btn pri" data-act="sosdone" data-v="save" style="flex:1">Done, save it</button><button class="btn" data-act="sosdone" data-v="nosave" style="flex:1">Done, don’t save</button></div>
+   <p class="small muted" style="margin-top:10px">Saved resets stay private and never affect your score.</p></div></div>`}
+
+const VIEWS={today:vToday,week:vWeek,social:vSocial,glow:vGlow,me:vMe};
+const NAV=[['today','Today','<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'],['week','Week','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],['social','Social','<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c.8-3.5 3.2-5.5 6-5.5s5.2 2 6 5.5M15 14.6c2.6.1 4.5 1.9 5.2 4.9"/>'],['glow','Glow','<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/>'],['me','You','<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>']];
+function render(){if(!user)return;hero();$('#main').innerHTML=VIEWS[tab]();$('#sos').innerHTML=sos();document.body.classList.toggle('lock',!!RS);
+  $('#nav').innerHTML=NAV.map(([k,l,p])=>`<button data-act="tab" data-v="${k}" ${tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${p}</svg>${l}</button>`).join('')}
 function safeRender(){const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))return;render()}
+
+/* ============ push ============ */
+function b64ToU8(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)))}
+async function enablePush(){
+  try{if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast('This browser can’t do reminders. Install the app from Chrome first.');return}
+    const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Notifications were blocked. Allow them in Chrome site settings.');return}
+    const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(CFG.vapidPublicKey)});
+    const j=sub.toJSON();edit('push',()=>({subs:[]}),b=>{b.subs=(b.subs||[]).filter(x=>x.endpoint!==j.endpoint);b.subs.push({endpoint:j.endpoint,keys:j.keys})});
+    editSet(s=>{s.ms=s.ms||{};s.ms.p1f=true});try{localStorage.setItem('reset90.push','1')}catch(e){}
+    sync();toast('Reminders on: 8:30 AM, 6 PM, 10:30 PM');render()}
+  catch(e){console.warn(e);toast('Couldn’t turn on reminders: '+(e.message||e))}}
 
 /* ============ actions ============ */
 const fileEl=$('#file');
 const pick=p=>{pending=p;fileEl.value='';fileEl.click()};
 fileEl.addEventListener('change',async()=>{const f=fileEl.files[0],p=pending;pending=null;if(!f||!p)return;toast('Saving photo…');
   try{const ph=await storePhoto(f,p.kind);const t=today();
-    if(p.kind==='task'){editDay(t,d=>{d.t[p.id]=Object.assign({at:Date.now()},ph)});if(p.id==='fit'){open='fit';F={}}toast('Logged');}
-    else if(p.kind==='combo'){editWk(monOf(t),w=>{w.imgs=w.imgs||{};(w.imgs.combo=w.imgs.combo||[]).push(ph);w.c.combo=(w.c.combo||0)+1});toast('Logged. +25 XP')}
-    else if(p.kind==='skin'){editWk(monOf(t),w=>{w.skin=Object.assign({},w.skin||{},ph)})}
-    else if(p.kind==='progress'){editSet(s=>{s.photos=s.photos||{};s.photos[p.slot]=ph});toast('Day '+p.slot+' photo saved')}
+    if(p.kind==='task'){editDay(t,d=>{d.t[p.id]=Object.assign({at:Date.now()},ph)});if(p.id==='fit'){open='fit';F={}}toast('Logged')}
+    else if(p.kind==='combo'){editWk(monOf(t),w=>{w.imgs=w.imgs||{};(w.imgs.combo=w.imgs.combo||[]).push(ph);w.o=w.o||{};w.o.combo=1});toast('Logged. +25 XP')}
+    else if(p.kind==='progress'){editSet(s=>{s.photos=s.photos||{};s.photos[p.slot]=Object.assign({},s.photos[p.slot]||{},ph,{d:t})});F={};toast('Day '+p.slot+' photo saved. Rate your skin below.')}
     render()}catch(e){toast('Couldn’t read that image')}});
 
+const pressGroup=(b,v)=>{b.parentElement.querySelectorAll('[data-act='+b.dataset.act+']').forEach(x=>{const on=isNaN(+v)?x.dataset.v===v:+x.dataset.v<=+v;
+  if(x.hasAttribute('aria-pressed'))x.setAttribute('aria-pressed',String(x.dataset.v===v));else x.classList.toggle('on',on)})};
 document.addEventListener('click',async e=>{
   if(e.target.closest('#ov')){$('#ov').classList.remove('on');$('#ov').innerHTML='';return}
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v,t=today(),m=monOf(t);
-  if(a!=='claim'&&a!=='claimarm'&&a!=='seal'&&a!=='slip'&&a!=='sliparm'&&a!=='ldraft')arm=a==='rate'?arm:null;
+  if(!['rate','pick','claim','claimarm','pdel','ldraft'].includes(a))arm=null;
   switch(a){
   case 'tab':tab=v;open=null;F={};render();scrollTo(0,0);break;
   case 'type':editDay(t,d=>d.type=v);render();break;
-  case 'rate':if(b.dataset.k==='hstars'){editSet(s=>{s.hob[monthNo()].stars=+v});render();break}F[b.dataset.k]=isNaN(+v)?v:+v;
-    b.parentElement.querySelectorAll('[data-act=rate]').forEach(x=>{const on=isNaN(+v)?x.dataset.v===v:+x.dataset.v<=+v;x.classList.toggle('on',on);if(x.hasAttribute('aria-pressed'))x.setAttribute('aria-pressed',String(x.dataset.v===v))});break;
+  case 'rate':if(b.dataset.k==='hstars'){editSet(s=>{s.hob[monthNo()].stars=+v});render();break}F[b.dataset.k]=isNaN(+v)?v:+v;pressGroup(b,v);break;
+  case 'pick':RS[b.dataset.k]=isNaN(+v)?v:+v;pressGroup(b,v);break;
+  case 'sos':RS={line:LINES[Math.floor(Math.random()*LINES.length)]};render();break;
+  case 'sosclose':RS=null;render();break;
+  case 'sosdone':{if(v==='save'){if(!RS.trig&&!RS.feel){toast('Pick at least what set it off, or tap Don’t save');break}const r={trig:RS.trig||'',feel:RS.feel||'',int:RS.int||null,act:RS.act||'',at:Date.now()};editDay(t,d=>{(d.rs=d.rs||[]).push(r)})}
+    else editDay(t,d=>{d.rsn=(d.rsn||0)+1});
+    toast(RS.act?RS.act+'. Go.':'Back to your day.');RS=null;render();break}
   case 'task':{const k=TASKS.find(x=>x.id===b.dataset.k),d=DAY(t);
-    if((d.t||{})[k.id]){if(open===k.id||k.p==='check'||k.p==='photo'||k.p==='auto'){editDay(t,d=>delete d.t[k.id]);open=null}else{open=k.id;F=Object.assign({},d.t[k.id])}render();break}
+    if((d.t||{})[k.id]){if(open===k.id||['check','skin','auto'].includes(k.p)){editDay(t,d=>delete d.t[k.id]);open=null}else{open=k.id;F=Object.assign({},d.t[k.id])}render();break}
     if(k.p==='auto'&&auto(t,k.id)){toast('Already counted from Rebirth');break}
-    if(k.p==='photo'||k.p==='fit'){pick({kind:'task',id:k.id});break}
-    if(k.p==='talk'||k.p==='checkin'){open=open===k.id?null:k.id;F={};render();break}
+    if(k.p==='fit'||(k.p==='skin'&&spot(t)===k.id)){pick({kind:'task',id:k.id});break}
+    if(k.p==='soc'||k.p==='checkin'){open=open===k.id?null:k.id;F={};render();break}
     editDay(t,d=>d.t[k.id]={at:Date.now()});render();break}
   case 'roll':editDay(t,d=>{if(!d.sq)d.sq={text:DICE[Math.floor(Math.random()*DICE.length)],done:false}});render();break;
   case 'sqdone':editDay(t,d=>{if(d.sq)d.sq.done=true});toast('+15 XP');render();break;
-  case 'qp':editWk(m,w=>w.c[b.dataset.q]=(w.c[b.dataset.q]||0)+1);render();break;
-  case 'qm':editWk(m,w=>w.c[b.dataset.q]=Math.max(0,(w.c[b.dataset.q]||0)-1));render();break;
+  case 'wkchange':open='wk';render();break;
+  case 'wkpick':editWk(m,w=>w.wk={plan:v,at:t});toast('Weekend locked');render();break;
   case 'qopen':open=open==='q-'+b.dataset.q?null:'q-'+b.dataset.q;F={};render();break;
+  case 'otog':editWk(m,w=>{w.o=w.o||{};w.o[b.dataset.q]=w.o[b.dataset.q]?0:1});render();break;
   case 'qphoto':pick({kind:b.dataset.q});break;
   case 'idea':editWk(m,w=>{let i;do{i=IDEAS[Math.floor(Math.random()*IDEAS.length)]}while(i===w.idea);w.idea=i});render();break;
+  case 'goretro':{const el=$('#retro');if(el)el.scrollIntoView({behavior:'smooth'});break}
   case 'rec':startRec();break;
   case 'recstop':stopRec();break;
   case 'play':{const u=await audioUrl(b.dataset.path);const el=$('#aud');if(u&&el)el.innerHTML=`<audio controls autoplay src="${esc(u)}" style="width:100%;margin-top:8px"></audio>`;else toast('Needs internet');break}
-  case 'goskin':tab='glow';glowView='skin';render();scrollTo(0,0);break;
   case 'view':{const img=b.tagName==='IMG'?b:b.querySelector('img');viewPath(b.dataset.path,img&&img.src);break}
-  case 'gv':glowView=v;F={};render();break;
   case 'slot':pick({kind:'progress',slot:v});break;
-  case 'skinphoto':pick({kind:'skin'});break;
-  case 'hob':editSet(s=>{s.hob=s.hob||{};s.hob[monthNo()]={name:v}});render();break;
+  case 'rep':editDay(v,d=>{if(d.t.fit)d.t.fit.rep=!d.t.fit.rep});render();break;
+  case 'hob':editSet(s=>{s.hob=s.hob||{};s.hob[monthNo()]={name:v,social:b.dataset.s==='1'}});render();break;
   case 'hobchg':editSet(s=>{s.hob[monthNo()]={}});render();break;
   case 'hkeep':editSet(s=>{s.hob[monthNo()].keep=v});render();break;
-  case 'lad':editSet(s=>{s.lad=s.lad||{};const L=s.lad[b.dataset.k]=s.lad[b.dataset.k]||[];const i=+b.dataset.i;(L[i]=L[i]||[]).push(t)});toast('+20 XP');render();break;
-  case 'ptalk':editPeople(L=>{const p=L.find(x=>x.id===b.dataset.id);if(p){p.last=t;p.count=(p.count||0)+1}});toast('Logged');render();break;
-  case 'pnext':open=open==='pn-'+b.dataset.id?null:'pn-'+b.dataset.id;render();break;
+  case 'lad':editSet(s=>{s.selfie=s.selfie||[];const i=+b.dataset.i;(s.selfie[i]=s.selfie[i]||[]).push(t)});toast('+20 XP');render();break;
+  case 'pdone':editPeople(L=>{const p=L.find(x=>x.id===b.dataset.id);if(p){(p.done=p.done||[]).push({d:t,step:p.next});p.next=''}});open='pe-'+b.dataset.id;toast('Nice. What’s the next easy step?');render();break;
+  case 'pedit':open=open==='pe-'+b.dataset.id?null:'pe-'+b.dataset.id;render();break;
+  case 'pdel':if(arm!=='pdel-'+b.dataset.id){arm='pdel-'+b.dataset.id;render();break}editPeople(L=>{const i=L.findIndex(x=>x.id===b.dataset.id);if(i>=0)L.splice(i,1)});arm=null;open=null;render();break;
   case 'claimarm':arm='claim-'+b.dataset.id;render();break;
   case 'claim':{const r=(SET().shop||DEFAULT_SHOP).find(x=>x.id===b.dataset.id);if(r&&xp().bal>=r.c){editSet(s=>{s.shop=s.shop||DEFAULT_SHOP.slice();(s.claims=s.claims||[]).push({n:r.n,c:r.c,at:t})});toast('Enjoy it. You earned it.')}arm=null;render();break}
   case 'rdel':editSet(s=>{s.shop=(s.shop||DEFAULT_SHOP.slice()).filter(x=>x.id!==b.dataset.id)});render();break;
-  case 'mostart':editSet(s=>s.mo={start:t,rel:[]});render();break;
-  case 'sliparm':arm='slip';render();break;
-  case 'slip':editSet(s=>{s.mo.rel=s.mo.rel||[];s.mo.rel.push(t)});arm=null;toast('Logged. Start again from today.');render();break;
   case 'ldraft':{const v2=$('#f-let').value;editSet(s=>{s.letter=Object.assign({},s.letter||{},{draft:v2})});toast('Draft saved');break}
   case 'audit':editSet(s=>{s.audit=s.audit||{};if(s.audit[v])delete s.audit[v];else s.audit[v]=t});render();break;
   case 'ms':editSet(s=>{s.ms=s.ms||{};s.ms[v]=!s.ms[v]});render();break;
+  case 'push':enablePush();break;
   }});
 
 document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const k=f.dataset.f,t=today(),m=monOf(t),val=id=>{const el=$('#'+id);return el?el.value.trim():''};
   switch(k){
-  case 'talk':{const note=val('f-txt');if(note.length<8){toast('Write a real line: who, and what about');return}if(!F.conf){toast('Rate how confident you felt');return}
-    const who=val('f-who');editDay(t,d=>d.t.talk={note,conf:F.conf,who,at:Date.now()});if(who)editPeople(L=>{const p=L.find(x=>x.id===who);if(p&&p.last!==t){p.last=t;p.count=(p.count||0)+1}});toast('Logged. +25 XP');break}
+  case 'soc':{if(!F.lv){toast('Pick a level');return}const note=val('f-txt');if(note.length<5){toast('Write a line: what did you do?');return}
+    const who=val('f-who');editDay(t,d=>d.t.soc={lv:F.lv,note,conf:F.conf||null,who,at:Date.now()});toast('Rep logged. +'+(25+(F.lv-1)*5)+' XP');break}
   case 'chk':{if(!F.mood||!F.energy){toast('Pick mood and energy');return}editDay(t,d=>d.t.chk={mood:F.mood,energy:F.energy,win:val('f-win'),block:val('f-blk'),at:Date.now()});toast('Day closed. +10 XP');break}
   case 'fit':editDay(t,d=>{if(d.t.fit)d.t.fit.conf=F.conf||null});toast('Saved');break;
   case 'wk':{const p=val('f-wk');if(p.length<4)return;editWk(m,w=>w.wk={plan:p,at:t});toast('Weekend locked');break}
-  case 'qnote':{const q=f.dataset.q,text=val('f-qn');if(text.length<4){toast('Write what you did');return}editWk(m,w=>{w.notes=w.notes||{};(w.notes[q]=w.notes[q]||[]).push({d:t,text});w.c[q]=(w.c[q]||0)+1});toast('Logged');break}
-  case 'verdict':{if(!F.verdict){toast('Pick their verdict');return}const who=val('f-vw')||'Someone',note=val('f-vn');editWk(m,w=>{(w.verdicts=w.verdicts||[]).push({v:F.verdict,who,note,d:t});w.c.askfit=(w.c.askfit||0)+1});toast('Logged. +30 XP');break}
-  case 'retro':{const fix=val('f-fix');if(fix.length<4){toast('Write one concrete fix');return}editWk(m,w=>w.retro={fix,at:t});toast('Retro saved. Pinned for next week.');break}
-  case 'skin':{const sk=WK(m).skin||{};const mm=F.m??sk.m,tn=F.tn??sk.t,bb=F.b??sk.b;if(!mm||!tn||!bb){toast('Rate all three');return}editWk(m,w=>{w.skin=Object.assign({},w.skin||{},{m:mm,t:tn,b:bb,d:t});w.c.skin=1});toast('Skin check saved. +25 XP');break}
+  case 'anchor':{const text=val('f-an')||'Group session',hob=$('#f-anh')&&$('#f-anh').checked;editWk(m,w=>{w.log=w.log||{};(w.log.anchor=w.log.anchor||[]).push({d:t,text,hob});w.c.anchor=(w.c.anchor||0)+1;if(hob){(w.log.hobby=w.log.hobby||[]).push({d:t,text,via:'anchor'});w.c.hobby=(w.c.hobby||0)+1}});toast(hob?'Logged as anchor + hobby':'Logged');break}
+  case 'connect':{if(!F.ctype){toast('Pick what you did');return}const text=val('f-cn');editWk(m,w=>{w.log=w.log||{};(w.log.connect=w.log.connect||[]).push({d:t,type:F.ctype,text});w.c.connect=(w.c.connect||0)+1});toast('That counts. +40 XP');break}
+  case 'qnote':{const q=f.dataset.q,text=val('f-qn');if(text.length<4){toast('Write what you did');return}editWk(m,w=>{w.log=w.log||{};(w.log[q]=w.log[q]||[]).push({d:t,text});w.c[q]=(w.c[q]||0)+1});toast('Logged');break}
+  case 'verdict':{if(!F.verdict){toast('Pick their verdict');return}const who=val('f-vw')||'Someone',note=val('f-vn');editWk(m,w=>{(w.verdicts=w.verdicts||[]).push({v:F.verdict,who,note,d:t});w.o=w.o||{};w.o.askfit=1});toast('Logged. +30 XP');break}
+  case 'retro':{const fix=val('f-fix');if(fix.length<4){toast('Write one concrete change');return}editWk(m,w=>w.retro={worked:val('f-r1'),blocked:val('f-r2'),fix,at:t});toast('Retro saved. Pinned for next week.');break}
+  case 'skin':{const ph=SET().photos||{},ks=SLOTS.filter(s=>ph[s]&&ph[s].thumb),sl=ks[ks.length-1],x=ph[sl]||{};const mm=F.m??x.m,tn=F.tn??x.t,bb=F.b??x.b;if(!mm||!tn||!bb){toast('Rate all three');return}
+    editSet(s=>{Object.assign(s.photos[sl],{m:mm,t:tn,b:bb})});toast('Skin rating saved');break}
   case 'hobc':{const n=val('f-hob');if(!n)return;editSet(s=>{s.hob=s.hob||{};s.hob[monthNo()]={name:n}});break}
-  case 'hline':editSet(s=>{s.hob[monthNo()].line=val('f-hl')});toast('Saved');break;
-  case 'padd':{const n=val('f-pa');if(!n)return;editPeople(L=>L.push({id:uid(),n,where:val('f-pw'),met:t,last:t,count:1}));toast('Added');break}
-  case 'pnext':editPeople(L=>{const p=L.find(x=>x.id===f.dataset.id);if(p)p.next=val('f-pn')});break;
+  case 'padd':{const n=val('f-pa');if(!n)return;editPeople(L=>L.push({id:uid(),n,where:val('f-pw'),next:val('f-pnx'),met:t}));toast('Added');break}
+  case 'pedit':editPeople(L=>{const p=L.find(x=>x.id===f.dataset.id);if(p){p.share=val('f-ps');p.next=val('f-pn')}});break;
   case 'radd':{const n=val('f-rn'),c=+val('f-rc');if(!n||!(c>0))return;editSet(s=>{s.shop=(s.shop||DEFAULT_SHOP.slice());s.shop.push({id:uid(),n,c})});break}
   case 'letter':{const text=$('#f-let').value.trim();if(text.length<40){toast('Write a real letter first');return}if(arm!=='seal'){arm='seal';editSet(s=>{s.letter=Object.assign({},s.letter||{},{draft:text})});render();return}
     editSet(s=>s.letter={text,sealed:t});arm=null;toast('Sealed until Day 90');break}
   }
-  if(k==='hline'||k==='rate')return;
   open=null;F={};render()});
 document.addEventListener('change',e=>{if(e.target.id==='f-start'&&e.target.value){editSet(s=>s.start=e.target.value);RB.at=0;sync();render()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#ov').classList.remove('on')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#ov').classList.remove('on');if(RS){RS=null;render()}}});
 
 /* ============ boot (no login) ============ */
-function startApp(u){user={id:u.id,email:''};loadLocal();memo={};$('#authview').hidden=true;$('#app').hidden=false;render();sync()}
+function startApp(u){user={id:u.id,email:''};loadLocal();memo={};$('#authview').hidden=true;$('#app').hidden=false;
+  const v=new URLSearchParams(location.search).get('tab');if(v&&VIEWS[v])tab=v;render();sync()}
 function boot(){
   if(!sb||!CFG.userId){$('#authview').innerHTML='<div class="auth"><div class="box"><h1>Reset 90</h1><p class="muted">Setup isn’t finished: config.js needs the Supabase details and userId.</p></div></div>';return}
   startApp({id:CFG.userId})}

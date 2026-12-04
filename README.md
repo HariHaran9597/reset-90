@@ -1,6 +1,6 @@
 # Reset 90
 
-A 90-day glow-up and life reset app: skin, hair and fit check-ins with photo proof, a daily side quest, weekly quests and retro, hobby of the month, selfie and social ladders, a people tracker, reward shop, move-on counter, a sealed Day-90 letter and progress photos. Installable on Android, works offline, syncs through Supabase.
+A 90-day glow-up and social reset app. Today has three pillars (**Body · Social · Glow**) plus a 30-second night check-in. Social reps come in four levels (initiate, connect, invite, create) and the attempt counts. There's an 🆘 reset button for spirals, a heavy-day mode, five weekly commitments with a Sunday retro, a hobby of the month, people cards, a selfie ladder, progress photos with skin ratings, a reward shop and a sealed Day-90 letter. Reminders at 8:30 AM, 6 PM and 10:30 PM. Career lives in a separate tracker on purpose.
 
 No build step. Plain HTML/JS, deployed as a static site on Vercel.
 
@@ -9,7 +9,7 @@ Same Supabase project and the same login. Gym and protein tick themselves from R
 
 ## Files
 - `index.html` — the whole app
-- `config.js` — Supabase Project URL and public (publishable) key; optional `rebirthUrl`
+- `config.js` — Supabase URL, public key, your user id, the public reminder key, optional `rebirthUrl`
 - `sw.js`, `manifest.webmanifest`, `icons/` — installable app + offline support
 - `lib/supabase.js` — Supabase client (vendored, same as Rebirth)
 - `supabase/schema.sql` — `public.reset_logs` table, row-level security, private `reset-photos` bucket (already applied)
@@ -21,3 +21,6 @@ Same Supabase project and the same login. Gym and protein tick themselves from R
 
 ## Data
 One row per document in `public.reset_logs`: `settings`, `people`, `d-YYYY-MM-DD` per day, `w-<monday>` per week. Photos and voice notes live in the private `reset-photos` bucket under your user id. Each edit is saved on the phone first and synced when online.
+
+## Reminders
+`supabase/functions/reset90-remind` (deployed) is called by pg_cron at 03:00, 12:30 and 17:00 UTC (8:30 AM, 6 PM, 10:30 PM IST). It checks what's done today and sends a web push to the subscriptions saved in the `push` document. Turn them on in **You → Settings** after installing the app.

@@ -44,3 +44,16 @@ create policy "reset90 no-login photos select" on storage.objects for select to 
 create policy "reset90 no-login photos insert" on storage.objects for insert to anon with check (bucket_id = 'reset-photos' and (storage.foldername(name))[1] = '7e0db1ec-dca7-4906-b869-dd2f128d72b1');
 create policy "reset90 no-login photos update" on storage.objects for update to anon using (bucket_id = 'reset-photos' and (storage.foldername(name))[1] = '7e0db1ec-dca7-4906-b869-dd2f128d72b1');
 create policy "reset90 no-login photos delete" on storage.objects for delete to anon using (bucket_id = 'reset-photos' and (storage.foldername(name))[1] = '7e0db1ec-dca7-4906-b869-dd2f128d72b1');
+
+-- ============ Reminders (v4) ============
+-- Server-only secrets: VAPID keys for web push and the cron key. RLS on, no policies, so the public key can't read them.
+-- Values were inserted directly in the database and are NOT stored in this repo.
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+create table if not exists public.app_secrets (name text primary key, value text not null);
+alter table public.app_secrets enable row level security;
+revoke all on table public.app_secrets from anon, authenticated;
+-- Schedules (UTC): 03:00 = 8:30 AM IST, 12:30 = 6 PM IST, 17:00 = 10:30 PM IST
+-- select cron.schedule('reset90-morning', '0 3 * * *',  $$select net.http_post(url:='https://sihzmxkdytbdopixuxwi.supabase.co/functions/v1/reset90-remind', headers:=jsonb_build_object('Content-Type','application/json','x-cron-key',(select value from public.app_secrets where name='cron_key')), body:='{"slot":"morning"}'::jsonb)$$);
+-- select cron.schedule('reset90-evening', '30 12 * * *', ... body '{"slot":"evening"}');
+-- select cron.schedule('reset90-night',   '0 17 * * *', ... body '{"slot":"night"}');
