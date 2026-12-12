@@ -1,6 +1,6 @@
 # Reset 90
 
-A 90-day glow-up and social reset app. Today has three pillars (**Body · Social · Glow**) plus a 30-second night check-in. Social reps come in four levels (initiate, connect, invite, create) and the attempt counts. There's an 🆘 reset button for spirals, a heavy-day mode, five weekly commitments with a Sunday retro, a hobby of the month, people cards, a selfie ladder, progress photos with skin ratings, a reward shop and a sealed Day-90 letter. Reminders at 8:30 AM, 6 PM and 10:30 PM. Career lives in a separate tracker on purpose.
+A 90-day glow-up and social reset app. Today has three pillars (**Body · Social · Glow**) plus a 30-second night check-in. Social reps come in four levels (initiate, connect, invite, create) and the attempt counts. There's an 🆘 reset button for spirals, a heavy-day mode, five weekly commitments with a Sunday retro, a hobby of the month, people cards, a selfie ladder, progress photos with skin ratings, a reward shop and a sealed Day-90 letter. One reminder a day at 6 PM. Five daily tasks: gym, social rep, skin + hair, went to office (Mon–Fri), night check-in. Career lives in a separate tracker on purpose.
 
 No build step. Plain HTML/JS, deployed as a static site on Vercel.
 

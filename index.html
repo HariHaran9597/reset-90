@@ -137,6 +137,9 @@ nav button[aria-current=page]{color:var(--acc)}
 .auth .box{width:min(380px,90vw);display:grid;gap:10px}
 .auth h1{font-size:56px}
 /* v4 */
+.heavy{display:grid;gap:2px;text-align:left;width:100%;margin-top:12px;padding:11px 14px;border-radius:14px;border:1.5px dashed var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.heavy b{font:700 17px var(--d)}.heavy span{font-size:12.5px;color:var(--mute)}
+.heavy[aria-pressed=true]{border-style:solid;border-color:var(--warn);background:#2a2210}
 .statrow.wide{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 30px}
 .seg4{grid-template-columns:repeat(4,minmax(0,1fr))}.seg4 button{font-size:13px}
 .sos{background:transparent;border-color:#6b2a1d;color:#ffb8a8;min-height:40px;font-size:13px}
@@ -198,21 +201,18 @@ const cam='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="c
 
 /* ============ content ============ */
 const TASKS=[
- {id:'gym',g:'body',st:'str',t:'Gym session',s:'Ticks itself when you log sets in Rebirth.',xp:20,p:'auto'},
- {id:'pro',g:'body',st:'str',t:'Protein target',s:'Ticks itself from Rebirth’s food log.',xp:10,p:'auto'},
+ {id:'gym',g:'body',st:'str',t:'Gym session',s:'Straight from office. Log in Liftoff, then tick. Sunday is rest.',xp:25,p:'auto'},
  {id:'soc',g:'social',st:'cha',t:'Social rep',s:'Pick a level. The attempt counts, not their answer.',xp:25,p:'soc'},
- {id:'am',g:'glow',st:'glow',t:'Morning skin',s:'Face wash → moisturiser → sunscreen (WFH too).',xp:10,p:'skin'},
- {id:'pm',g:'glow',st:'glow',t:'Night skin',s:'Face wash → moisturiser.',xp:10,p:'skin'},
- {id:'hair',g:'glow',st:'glow',t:'Hair care',s:'Wide-tooth comb, serum on lengths, no towel rubbing.',xp:5,p:'check'},
- {id:'fit',g:'glow',st:'glow',t:'Fit of the day',s:'Mirror photo, then rate how you feel in it.',xp:15,p:'fit',only:['office','out']},
- {id:'chk',g:'close',st:'dis',t:'Night check-in',s:'Mood, energy, one win, one blocker. 30 seconds.',xp:10,p:'checkin'}];
-const CORE=['gym','soc','am'];
+ {id:'skin',g:'glow',st:'glow',t:'Skin + hair',s:'Morning: face wash → moisturiser → sunscreen. Night: face wash → moisturiser. Comb + serum.',xp:20,p:'skin'},
+ {id:'office',g:'close',st:'dis',t:'Went to office',s:'Mon–Fri. Being around people is half the plan.',xp:15,p:'check',weekday:true},
+ {id:'chk',g:'close',st:'dis',t:'Night check-in',s:'Mood, energy, one win, one blocker. 30 seconds.',xp:15,p:'checkin'}];
+const CORE=['gym','soc','skin'];
 const LEVELS=[[1,'Initiate','Say hi, introduce yourself, or ask a real question'],[2,'Connect','A 5-minute chat, or build on an earlier one'],[3,'Invite','Ask someone for lunch, coffee, badminton or a walk'],[4,'Create','Show up to a group regularly, or organise a plan']];
 const COMMIT=[
- {id:'anchor',t:'Social anchor',s:'Your recurring group activity (badminton, run club...). Same group each time.',n:2,xp:40,st:'cha',k:'anchor'},
+ {id:'anchor',t:'Social anchor',s:'Your recurring group activity (badminton, run club...). Same group each time.',n:1,xp:50,st:'cha',k:'anchor'},
  {id:'connect',t:'Connection action',s:'Invite someone, follow up with someone you met, or say yes to an invite.',n:1,xp:40,st:'cha',k:'connect'},
  {id:'hobby',t:'Hobby session',s:'This month’s hobby. A social-anchor session can count too.',n:2,xp:25,st:'cur',k:'note'},
- {id:'fits',t:'Fit photos',s:'Counts your fit-of-the-day photos on office or outing days.',n:2,xp:0,st:'glow',k:'auto'},
+ {id:'fits',t:'Fit photos',s:'A full-length mirror photo of what you wore out, then rate how you felt in it.',n:2,xp:15,st:'glow',k:'fit'},
  {id:'retro',t:'Sunday retro',s:'What worked, what got in the way, one change.',n:1,xp:30,st:'dis',k:'retro'}];
 const OPTIONAL=[
  {id:'new',t:'Rabbit hole: one new thing',s:'Something you’ve never done.',xp:40,st:'cur',k:'idea'},
@@ -343,14 +343,14 @@ let memo={};
 const dayNo=s=>diff(s,START())+1;
 const typeOf=s=>DAY(s).type||'wfh';
 const hash=str=>{let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
-function spot(s){const m=monOf(s),h=hash('spot'+m),a=h%7;let b=(h>>>8)%6;if(b>=a)b++;const i=(parse(s).getDay()+6)%7;if(i!==a&&i!==b)return null;return hash(s)%2?'am':'pm'}
-const auto=(s,id)=>{const r=RB.days[s];if(!r)return false;return id==='gym'?r.gym:id==='pro'?r.p>=RB.protein:false};
+function spot(s){const m=monOf(s),h=hash('spot'+m),a=h%7;let b=(h>>>8)%6;if(b>=a)b++;const i=(parse(s).getDay()+6)%7;if(i!==a&&i!==b)return null;return 'skin'}
+const auto=(s,id)=>{const r=RB.days[s];if(!r)return false;return id==='gym'?r.gym:false};
 const isDone=(s,id)=>!!(DAY(s).t||{})[id]||auto(s,id);
 function comeback(s){const k='cb'+s;if(k in memo)return memo[k];const a=addDays(s,-1),b=addDays(s,-2);
   return memo[k]=(dayNo(b)>=1&&score(a)<.7&&score(b)<.7)}
 const light=s=>typeOf(s)==='heavy'||comeback(s);
-const tasksFor=s=>{const ty=typeOf(s),sun=parse(s).getDay()===0,l=light(s);
-  return TASKS.filter(t=>(!t.only||t.only.includes(ty))&&!(sun&&t.id==='gym')&&(!l||CORE.includes(t.id)))};
+const tasksFor=s=>{const dw=parse(s).getDay(),l=light(s);
+  return TASKS.filter(t=>!(dw===0&&t.id==='gym')&&!(t.weekday&&(dw===0||dw===6))&&(!l||CORE.includes(t.id)))};
 function score(s){const k='sc'+s;if(k in memo)return memo[k];if(dayNo(s)<1)return memo[k]=0;
   const ts=tasksFor(s),tot=ts.reduce((a,t)=>a+t.xp,0)||1;return memo[k]=ts.reduce((a,t)=>a+(isDone(s,t.id)?t.xp:0),0)/tot}
 function streak(){if('st' in memo)return memo.st;let st=0,miss=0;const t=today();
@@ -365,7 +365,7 @@ function xp(){if(memo.xp)return memo.xp;const st={cha:0,glow:0,str:0,dis:0,cur:0
     if(id.startsWith('d-')){const s=id.slice(2);if(dayNo(s)<1)return;const d=DOCS[id];
       TASKS.forEach(t=>{if(isDone(s,t.id))st[t.st]+=t.xp});const so=(d.t||{}).soc;if(so&&so.lv)st.cha+=(so.lv-1)*5;if(d.sq&&d.sq.done)st.cur+=15}
     if(id.startsWith('w-')){const m=id.slice(2),w=DOCS[id];COMMIT.forEach(q=>st[q.st]+=ccap(m,q)*q.xp);OPTIONAL.forEach(q=>{if((w.o||{})[q.id])st[q.st]+=q.xp})}});
-  Object.keys(RB.days).forEach(s=>{if(dayNo(s)>=1&&!DOCS['d-'+s])['gym','pro'].forEach(id=>{if(auto(s,id))st.str+=TASKS.find(t=>t.id===id).xp})});
+  Object.keys(RB.days).forEach(s=>{if(dayNo(s)>=1&&!DOCS['d-'+s])['gym'].forEach(id=>{if(auto(s,id))st.str+=TASKS.find(t=>t.id===id).xp})});
   for(let s=START();s<=today();s=addDays(s,1))if(score(s)>=.7)st.dis+=5;
   const S=SET();st.dis+=Object.values(S.ms||{}).filter(Boolean).length*50+Object.keys(S.audit||{}).length*40;
   (S.selfie||[]).forEach(r=>st.glow+=(r||[]).length*20);if(S.letter&&S.letter.sealed)st.cur+=30;
@@ -376,7 +376,7 @@ const monthNo=(s=today())=>clamp(Math.ceil(dayNo(s)/30),1,3);
 const phase=n=>PHASES.find(p=>n<=p.b)||PHASES[2];
 function pillars(m){const D=weekDays(m),n=Math.max(1,D.length),cnt=id=>D.filter(s=>isDone(s,id)).length;
   const gymDays=D.filter(s=>parse(s).getDay()!==0).length||1;
-  return{Body:(cnt('gym')/gymDays+cnt('pro')/n)/2,Social:(cnt('soc')/n+Math.min(cc(m,'anchor'),2)/2+Math.min(cc(m,'connect'),1))/3,Glow:(cnt('am')+cnt('pm'))/(2*n)}}
+  return{Body:cnt('gym')/gymDays,Social:(cnt('soc')/n+Math.min(cc(m,'anchor'),1)+Math.min(cc(m,'connect'),1))/3,Glow:cnt('skin')/n}}
 function weekendPlan(m){const w=WK(m),dow=(parse(today()).getDay()+6)%7;
   if(!(w.wk&&w.wk.plan)&&dow>=4&&m===monOf(today())&&dayNo(today())>=1){const plan=WEEKEND[Math.floor(Math.random()*WEEKEND.length)]();editWk(m,x=>x.wk={plan,auto:true,at:today()})}
   return WK(m).wk}
@@ -402,7 +402,7 @@ function taskRow(s,k){
   let tag='';
   if(k.p==='skin'&&sp&&!done)tag='<span class="tag">📸 Spot check: photo needed today</span>';
   if(k.p==='fit'&&!done)tag='<span class="tag">Photo</span>';
-  if(k.p==='auto')tag=a?'<span class="tag ok">From Rebirth</span>':'<span class="tag muted" style="color:var(--mute)">Log it in Rebirth, or tick</span>';
+  if(k.p==='auto')tag=a?'<span class="tag ok">From Rebirth</span>':'<span class="tag muted" style="color:var(--mute)">Tick it after you log in Liftoff</span>';
   let extra='';
   if(open===k.id){
     if(k.p==='soc')extra=`<form class="form" data-f="soc"><div class="lvls">${LEVELS.map(([l,n,d])=>`<button type="button" class="lvl" data-act="rate" data-k="lv" data-v="${l}" aria-pressed="${F.lv===l}"><b>L${l} · ${n}</b><span>${d}</span></button>`).join('')}</div>
@@ -425,7 +425,7 @@ function vToday(){
     return `<div class="pillar ${cls}"><div class="ph"><div><h3>${title}</h3><div class="ts">${sub}</div></div><b>${done}/${rows.length}</b></div><div class="list">${rows.map(k=>taskRow(t,k)).join('')}</div></div>`};
   let top='';
   if(prevRetro&&prevRetro.fix)top+=`<div class="banner acc"><b>This week’s fix</b>${esc(prevRetro.fix)}</div>`;
-  if(comeback(t)&&ty!=='heavy')top+=`<div class="banner acc"><b>Comeback day</b>Two days slipped. Today only gym, one social rep and morning skin count. That’s it.</div>`;
+  if(comeback(t)&&ty!=='heavy')top+=`<div class="banner acc"><b>Comeback day</b>Two days slipped. Today only gym, one social rep and skin count. That’s it.</div>`;
   const wk=weekendPlan(m);
   if(dow<=3&&!(wk&&wk.plan))top+=`<div class="card hot"><h3>Weekend plan</h3><p class="sub">Pick one plan outside the house by Thursday night. If you don’t, the app picks one for you on Friday.</p>
     <div class="chips">${['Group activity on Saturday','Explore somewhere new','Invite someone for a walk or meal'].map(x=>`<button class="chip" data-act="wkpick" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
@@ -436,8 +436,8 @@ function vToday(){
   const dice=`<div class="card"><div class="dice"><div class="die">${sq?(sq.done?'✓':'!'):'?'}</div><div><div class="tt">${sq?esc(sq.text):'Side quest (bonus)'}</div><div class="ts">${sq?(sq.done?'Done. +15 XP':'No rerolls. +15 XP'):'Roll once a day. Whatever it says, you do.'}</div></div>
    ${sq?(sq.done?'':'<button class="btn pri sm" data-act="sqdone">Done</button>'):'<button class="btn pri" data-act="roll">Roll</button>'}</div></div>`;
   return `<section class="sec"><div class="row" style="justify-content:space-between"><h2>Today</h2><button class="btn sos" data-act="sos">🆘 I’m spiralling</button></div>${top}
-   <div class="seg seg4" role="group" aria-label="Day type">${TYPES.map(([k,l])=>`<button data-act="type" data-v="${k}" aria-pressed="${ty===k}">${l}</button>`).join('')}</div>
-   ${grp('body','Body','Gym and protein, straight from Rebirth','pb')}${grp('social','Social','One rep a day. Small is fine.','ps')}${grp('glow','Glow','Skin, hair, style','pg')}${grp('close','Close the day','','pc')}
+   <button class="heavy" data-act="heavy" aria-pressed="${ty==='heavy'}"><b>${ty==='heavy'?'Heavy day is on':'Heavy day?'}</b><span>${ty==='heavy'?'Only gym, social rep and skin count today. Tap to turn off.':'Work crushed you? Tap and only 3 things count today.'}</span></button>
+   ${grp('body','Body','One session. Log it in Liftoff.','pb')}${grp('social','Social','One rep a day. Small is fine.','ps')}${grp('glow','Glow','Skin and hair, morning and night','pg')}${grp('close','Show up & close the day','','pc')}
    ${dice}</section>`}
 
 function commitCard(m,q){const w=WK(m),c=cc(m,q.id),done=c>=q.n;let ctrl=`<b>${Math.min(c,q.n)}/${q.n}</b>`,body='';
@@ -448,6 +448,9 @@ function commitCard(m,q){const w=WK(m),c=cc(m,q.id),done=c>=q.n;let ctrl=`<b>${M
       if(q.k==='note')body+=`<form class="row" data-f="qnote" data-q="${q.id}" style="margin-top:8px"><input type="text" id="f-qn" maxlength="160" placeholder="What did you do? e.g. 3 chords, 2 km"><button class="btn pri">Save</button></form>`}
     const log=(w.log||{})[q.id]||[];if(log.length)body+=`<div class="mini">${log.map(n=>`<div>${fmt(n.d)} · ${n.type?'<b>'+esc(n.type)+'</b> · ':''}${esc(n.text)}${n.hob?' · counted as hobby':''}</div>`).join('')}</div>`}
   else if(q.k==='retro')ctrl+=`<button class="btn" data-act="goretro">Open</button>`;
+  else if(q.k==='fit'){const tf=(DAY(today()).t||{}).fit;ctrl+=`<button class="btn pri" data-act="fitphoto">${tf&&tf.thumb?'Retake today':'Photo'}</button>`;
+    if(open==='fit')body+=`<form class="form" data-f="fit" style="border:0"><div class="small muted">How do you feel in this fit?</div>${rateBtns('conf',F.conf)}<button class="btn pri">Save</button></form>`;
+    const ims=[];for(let i=0;i<7;i++){const s2=addDays(m,i),f=(DAY(s2).t||{}).fit;if(f&&f.thumb)ims.push(`<img src="${f.thumb}" alt="" data-act="view" data-path="${esc(f.path||'')}">`)}if(ims.length)body+=`<div class="imgs">${ims.join('')}</div>`}
   return `<div class="q${done?' done':''}"><div class="qrow"><div><div class="tt">${esc(q.t)}</div><div class="ts">${esc(q.s)}${q.xp?' · +'+q.xp+' XP':''}</div></div><div class="ctr">${ctrl}</div></div>
    <div class="pips">${Array.from({length:q.n},(_,i)=>`<i class="${i<c?'on':''}"></i>`).join('')}</div>${body}</div>`}
 function optCard(m,q){const w=WK(m),done=!!(w.o||{})[q.id];let ctrl='',body='';
@@ -519,9 +522,9 @@ function vSocial(){
 
 function vGlow(){
   const S=SET(),n=dayNo(today()),ph=S.photos||{},keys=SLOTS.filter(s=>ph[s]&&ph[s].thumb),first=keys[0],last=keys.length>1?keys[keys.length-1]:null;
-  const t=today(),routine=['am','pm','hair'].map(id=>`<span class="pill ${isDone(t,id)?'on':''}">${TASKS.find(x=>x.id===id).t}</span>`).join('');
+  const t=today(),routine=`<span class="pill ${isDone(t,'skin')?'on':''}">Skin + hair ${isDone(t,'skin')?'done':'not yet'}</span>`;
   const days=[];for(let s=START();s<=t&&s<=addDays(START(),89);s=addDays(s,1))days.push(s);
-  const skinPct=days.length?Math.round(days.reduce((a,s)=>a+(isDone(s,'am')?1:0)+(isDone(s,'pm')?1:0),0)/(2*days.length)*100):0;
+  const skinPct=days.length?Math.round(days.reduce((a,s)=>a+(isDone(s,'skin')?1:0),0)/days.length*100):0;
   const due=SLOTS.find(s=>!ph[s]&&n>=s&&n<s+14);const rateSlot=keys.length?keys[keys.length-1]:null,rs=rateSlot!==null?ph[rateSlot]:null;
   const prog=`<div class="card"><h3>Progress photos</h3><p class="sub">Every 14 days. Same spot, same light, same pose. You vs you.</p>
    <div class="cmp"><figure>${first!==undefined?`<img src="${ph[first].thumb}" alt=""><figcaption>Day ${first}</figcaption>`:'Day 0 goes here'}</figure><figure>${last!==null?`<img src="${ph[last].thumb}" alt=""><figcaption>Day ${last}</figcaption>`:'Your latest goes here'}</figure></div>
@@ -547,8 +550,8 @@ function vMe(){
     if(id.startsWith('d-')){const r=(DOCS[id].t||{}).soc;if(r&&r.lv>=3)invites++}});
   const rep=Object.keys(DOCS).filter(id=>id.startsWith('d-')&&DOCS[id].t&&DOCS[id].t.fit&&DOCS[id].t.fit.rep).length;
   const days=[];for(let s=START();s<=t&&s<=addDays(START(),89);s=addDays(s,1))days.push(s);
-  const skinPct=days.length?Math.round(days.reduce((a,s)=>a+(isDone(s,'am')?1:0)+(isDone(s,'pm')?1:0),0)/(2*days.length)*100):0;
-  const TG=[['Secured days',secured,60,''],['Group sessions',anchors,20,''],['Invites and plans (a no counts)',invites,6,''],['Repeatable outfits',rep,3,''],['Skin routine',skinPct,85,'%'],['Progress photos',Object.keys(S.photos||{}).length,8,'']];
+  const skinPct=days.length?Math.round(days.reduce((a,s)=>a+(isDone(s,'skin')?1:0),0)/days.length*100):0;
+  const TG=[['Secured days',secured,60,''],['Group sessions',anchors,12,''],['Invites and plans (a no counts)',invites,6,''],['Repeatable outfits',rep,3,''],['Skin routine',skinPct,85,'%'],['Progress photos',Object.keys(S.photos||{}).length,8,'']];
   const targets=`<div class="card"><h3>Day-90 targets</h3><p class="sub">What all the logging is for. Adjust if life gets heavy.</p>${TG.map(([l,v,g,u])=>`<div class="statrow"><div class="small" style="font-weight:600">${l}</div><div class="bar ${v>=g?'ok':''}"><i style="width:${Math.min(100,v/g*100)}%"></i></div><div class="lv" style="color:var(--ink);font-size:15px">${v}${u}/${g}${u}</div></div>`).join('')}</div>`;
   const shop=S.shop||DEFAULT_SHOP;
   const shopH=`<div class="card"><h3>Reward shop</h3><p class="sub">Spend XP on rewards you set. Balance: <b style="color:var(--ink)">${X.bal} XP</b></p>
@@ -569,7 +572,7 @@ function vMe(){
    <div class="card"><h3>Settings</h3>
    <div class="row" style="margin-top:8px"><label for="f-start" class="small">Day 1 is</label><input type="date" id="f-start" value="${START()}" style="max-width:180px"></div>
    <div class="row" style="margin-top:10px"><button class="btn ${pushOn?'':'pri'}" data-act="push">${pushOn?'Reminders on ✓ (tap to re-sync)':'Turn on reminders'}</button></div>
-   <p class="small muted">Reminders: 8:30 AM skin, 6 PM gym and social, 10:30 PM close the day. On Android, install the app first (Chrome ⋮ → Install app).</p>
+   <p class="small muted">Reminder: one a day at 6 PM for gym and your social rep. On Android, install the app first (Chrome ⋮ → Install app).</p>
    <p class="small muted">No login: this app only reads and writes your own rows. Sync: ${syncState}.</p>
    ${CFG.rebirthUrl?`<a class="btn" href="${esc(CFG.rebirthUrl)}" style="display:inline-grid;place-content:center;text-decoration:none">Open Rebirth</a>`:''}</div></section>`}
 
@@ -600,7 +603,7 @@ async function enablePush(){
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(CFG.vapidPublicKey)});
     const j=sub.toJSON();edit('push',()=>({subs:[]}),b=>{b.subs=(b.subs||[]).filter(x=>x.endpoint!==j.endpoint);b.subs.push({endpoint:j.endpoint,keys:j.keys})});
     editSet(s=>{s.ms=s.ms||{};s.ms.p1f=true});try{localStorage.setItem('reset90.push','1')}catch(e){}
-    sync();toast('Reminders on: 8:30 AM, 6 PM, 10:30 PM');render()}
+    sync();toast('Reminder on: 6 PM daily');render()}
   catch(e){console.warn(e);toast('Couldn’t turn on reminders: '+(e.message||e))}}
 
 /* ============ actions ============ */
@@ -642,6 +645,8 @@ document.addEventListener('click',async e=>{
   case 'qopen':open=open==='q-'+b.dataset.q?null:'q-'+b.dataset.q;F={};render();break;
   case 'otog':editWk(m,w=>{w.o=w.o||{};w.o[b.dataset.q]=w.o[b.dataset.q]?0:1});render();break;
   case 'qphoto':pick({kind:b.dataset.q});break;
+  case 'fitphoto':pick({kind:'task',id:'fit'});break;
+  case 'heavy':editDay(t,d=>d.type=d.type==='heavy'?'':'heavy');render();break;
   case 'idea':editWk(m,w=>{let i;do{i=IDEAS[Math.floor(Math.random()*IDEAS.length)]}while(i===w.idea);w.idea=i});render();break;
   case 'goretro':{const el=$('#retro');if(el)el.scrollIntoView({behavior:'smooth'});break}
   case 'rec':startRec();break;
