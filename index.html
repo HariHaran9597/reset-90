@@ -204,7 +204,6 @@ const TASKS=[
  {id:'gym',g:'body',st:'str',t:'Gym session',s:'Straight from office. Log in Liftoff, then tick. Sunday is rest.',xp:25,p:'auto'},
  {id:'soc',g:'social',st:'cha',t:'Social rep',s:'Pick a level. The attempt counts, not their answer.',xp:25,p:'soc'},
  {id:'skin',g:'glow',st:'glow',t:'Skin + hair',s:'Morning: face wash → moisturiser → sunscreen. Night: face wash → moisturiser. Comb + serum.',xp:20,p:'skin'},
- {id:'office',g:'close',st:'dis',t:'Went to office',s:'Mon–Fri. Being around people is half the plan.',xp:15,p:'check',weekday:true},
  {id:'chk',g:'close',st:'dis',t:'Night check-in',s:'Mood, energy, one win, one blocker. 30 seconds.',xp:15,p:'checkin'}];
 const CORE=['gym','soc','skin'];
 const LEVELS=[[1,'Initiate','Say hi, introduce yourself, or ask a real question'],[2,'Connect','A 5-minute chat, or build on an earlier one'],[3,'Invite','Ask someone for lunch, coffee, badminton or a walk'],[4,'Create','Show up to a group regularly, or organise a plan']];
@@ -437,7 +436,7 @@ function vToday(){
    ${sq?(sq.done?'':'<button class="btn pri sm" data-act="sqdone">Done</button>'):'<button class="btn pri" data-act="roll">Roll</button>'}</div></div>`;
   return `<section class="sec"><div class="row" style="justify-content:space-between"><h2>Today</h2><button class="btn sos" data-act="sos">🆘 I’m spiralling</button></div>${top}
    <button class="heavy" data-act="heavy" aria-pressed="${ty==='heavy'}"><b>${ty==='heavy'?'Heavy day is on':'Heavy day?'}</b><span>${ty==='heavy'?'Only gym, social rep and skin count today. Tap to turn off.':'Work crushed you? Tap and only 3 things count today.'}</span></button>
-   ${grp('body','Body','One session. Log it in Liftoff.','pb')}${grp('social','Social','One rep a day. Small is fine.','ps')}${grp('glow','Glow','Skin and hair, morning and night','pg')}${grp('close','Show up & close the day','','pc')}
+   ${grp('body','Body','One session. Log it in Liftoff.','pb')}${grp('social','Social','One rep a day. Small is fine.','ps')}${grp('glow','Glow','Skin and hair, morning and night','pg')}${grp('close','Close the day','','pc')}
    ${dice}</section>`}
 
 function commitCard(m,q){const w=WK(m),c=cc(m,q.id),done=c>=q.n;let ctrl=`<b>${Math.min(c,q.n)}/${q.n}</b>`,body='';
