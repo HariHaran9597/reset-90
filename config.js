@@ -1,4 +1,4 @@
-// Reset 90 — Supabase project details. Same project as Project Rebirth, so gym and protein tick themselves.
+// Rebuild — Supabase project details. Same project as Project Rebirth, so gym and protein tick themselves.
 // No login: these values are public, and the database only lets them touch userId's Reset 90 rows and photos (see supabase/schema.sql).
 // Never put the service_role / secret key here.
 window.REBIRTH_CONFIG = {

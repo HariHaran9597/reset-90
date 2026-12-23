@@ -1,26 +1,14 @@
-# Reset 90
+# Rebuild (formerly Reset 90)
 
-A 90-day glow-up and social reset app. Today has three pillars (**Body · Social · Glow**) plus a 30-second night check-in. Social reps come in four levels (initiate, connect, invite, create) and the attempt counts. There's an 🆘 reset button for spirals, a heavy-day mode, five weekly commitments with a Sunday retro, a hobby of the month, people cards, a selfie ladder, progress photos with skin ratings, a reward shop and a sealed Day-90 letter. One reminder a day at 6 PM. Four daily tasks: gym, social rep, skin + hair, night check-in. Career lives in a separate tracker on purpose.
+90 **active** days of body, social and glow. The day count moves only when something real gets done, so a gap never costs anything.
 
-No build step. Plain HTML/JS, deployed as a static site on Vercel.
+- **Today:** one suggested action, then gym, social rep, skin + hair and an optional check-in. "Already did something" logs in one tap. Side-quest dice and shop open when the list is done, or on a free day.
+- **Week:** 5 commitments, weekend plan, bonus quests, Sunday retro (grade only with 4+ active days).
+- **Social:** group visit steps, hobby, people, social reps. **Glow:** progress photos, style, selfie ladder.
+- **You** (level badge): character sheet, targets, shop, letter, wins, 90-day plan, settings.
 
-## How it connects to Project Rebirth
-Same Supabase project and the same login. Gym and protein tick themselves from Rebirth's `public.logs`. A Claude scheduled task reads both apps every Sunday morning and writes the weekly report.
+Plain HTML/JS on Vercel, data in Supabase (`public.reset_logs`, private `reset-photos` bucket). No build step. No login: anyone with the link can open it, so keep this repo private.
 
-## Files
-- `index.html` — the whole app
-- `config.js` — Supabase URL, public key, your user id, the public reminder key, optional `rebirthUrl`
-- `sw.js`, `manifest.webmanifest`, `icons/` — installable app + offline support
-- `lib/supabase.js` — Supabase client (vendored, same as Rebirth)
-- `supabase/schema.sql` — `public.reset_logs` table, row-level security, private `reset-photos` bucket (already applied)
+One reminder at 6 PM IST (`supabase/functions/reset90-remind`, pg_cron). It drops to every 3 days during a quiet spell and skips days when the main things are done.
 
-## Deploy
-1. Vercel: Add New → Project → import `reset-90` → Framework preset "Other" → Deploy. No build command.
-2. Supabase → Authentication → URL Configuration: add the new Vercel URL to Redirect URLs (only matters for email links).
-3. On Android: open the Vercel URL in Chrome → menu (⋮) → **Install app**. Sign in with your Rebirth email and password.
-
-## Data
-One row per document in `public.reset_logs`: `settings`, `people`, `d-YYYY-MM-DD` per day, `w-<monday>` per week. Photos and voice notes live in the private `reset-photos` bucket under your user id. Each edit is saved on the phone first and synced when online.
-
-## Reminders
-`supabase/functions/reset90-remind` (deployed) is called by pg_cron at 03:00, 12:30 and 17:00 UTC (8:30 AM, 6 PM, 10:30 PM IST). It checks what's done today and sends a web push to the subscriptions saved in the `push` document. Turn them on in **You → Settings** after installing the app.
+Career and masters live in separate trackers on purpose.

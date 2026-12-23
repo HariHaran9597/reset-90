@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Reset 90",
-  "short_name": "Reset 90",
-  "description": "90-day glow-up and life reset: skin, hair, style, people, hobbies. Shares your Project Rebirth account.",
+  "name": "Rebuild",
+  "short_name": "Rebuild",
+  "description": "90 active days of body, social and glow. One useful action at a time.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

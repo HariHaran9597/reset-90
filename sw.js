@@ -1,5 +1,5 @@
-// Reset 90 service worker: installable app + works offline.
-const CACHE = 'reset90-v2';
+// Rebuild service worker: installable app + works offline.
+const CACHE = 'rebuild-v1';
 const SHELL = ['/', '/index.html', '/config.js', '/lib/supabase.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -37,7 +37,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Reset 90', {
+  e.waitUntil(self.registration.showNotification(d.title || 'Rebuild', {
     body: d.body || '', tag: d.tag || 'reset90', renotify: true,
     icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: d.url || '/' }
   }));
