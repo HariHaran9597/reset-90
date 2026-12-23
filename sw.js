@@ -1,5 +1,5 @@
 // Rebuild service worker: installable app + works offline.
-const CACHE = 'rebuild-v1';
+const CACHE = 'rebuild-v2';
 const SHELL = ['/', '/index.html', '/config.js', '/lib/supabase.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', e => {

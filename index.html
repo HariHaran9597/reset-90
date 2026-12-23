@@ -125,7 +125,7 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 .die{width:54px;height:54px;border-radius:14px;background:var(--acc);display:grid;place-content:center;color:#fff;font:800 26px var(--d)}
 .ms{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
 .ms:first-of-type{border-top:0}.ms.done span{color:var(--mute);text-decoration:line-through}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--s1);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--s1);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
 nav button{min-height:62px;border:0;background:transparent;color:var(--mute);font:600 11.5px var(--b);cursor:pointer;display:grid;place-items:center;gap:2px;padding:6px 0}
 nav svg{width:22px;height:22px}
 nav button[aria-current=page]{color:var(--acc)}
@@ -142,8 +142,8 @@ nav button[aria-current=page]{color:var(--acc)}
 .lvb{min-height:40px;border-radius:20px;border:1.5px solid var(--line);background:var(--s1);color:var(--ink);padding:0 14px;font:700 16px var(--d);cursor:pointer}
 .ready{font:800 clamp(38px,11vw,54px)/.95 var(--d);margin-top:14px;text-wrap:balance}
 .wkline{margin-top:6px;font-size:14px;color:var(--mute)}
-.now{background:var(--acc-soft);border:2px solid var(--acc);border-radius:18px;padding:16px;margin-top:4px}
-.now .k{font-size:13px;color:#ffb8a8;font-weight:600}.now h2{font-size:27px;margin:4px 0 14px;text-wrap:balance}
+.now{background:var(--acc-soft);border:2px solid var(--acc);border-radius:18px;padding:13px 14px;margin-top:4px}
+.now .k{font-size:13px;color:#ffb8a8;font-weight:600}.now h2{font-size:22px;margin:2px 0 10px;text-wrap:balance}
 .now.ok{background:var(--ok-soft);border-color:#1f4d36}.now.ok .k{color:var(--ok)}
 .now .btn.pri{flex:1}
 .did{width:100%;margin-top:10px;border-style:dashed;background:transparent}
@@ -358,7 +358,7 @@ function stopRec(){if(REC&&REC.mr.state!=='inactive')REC.mr.stop()}
 
 /* ============ scoring ============ */
 let memo={};
-const BUILD='5.0 · 23 Dec 2026';
+const BUILD='5.1 · 23 Dec 2026';
 const hash=str=>{let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
 const auto=(s,id)=>{const r=RB.days[s];if(!r)return false;return id==='gym'?r.gym:false};
 const isDone=(s,id)=>!!(DAY(s).t||{})[id]||auto(s,id);
@@ -374,6 +374,11 @@ function actives(){if(memo.act)return memo.act;const set=new Set(),t=today(),fro
 const activeOn=s=>actives().includes(s);
 const countAt=s=>actives().filter(x=>x<=s).length;
 const curDay=()=>actives().length+(activeOn(today())?0:1);
+function score(s){const ts=tasksFor(s),tot=ts.reduce((a,t)=>a+t.xp,0)||1;return ts.reduce((a,t)=>a+(isDone(s,t.id)?t.xp:0),0)/tot}
+/* Streak = active days in a row. Today not being done yet doesn't break it, and the best one is always kept. */
+function streaks(){const a=actives(),t=today();let best=0,run=0,prev=null;a.forEach(s=>{run=prev&&diff(s,prev)===1?run+1:1;best=Math.max(best,run);prev=s});
+  return{now:prev&&diff(t,prev)<=1?run:0,best}}
+const finishDate=()=>addDays(today(),90-actives().length-(activeOn(today())?0:1));
 const gapDays=()=>{const a=actives();return a.length&&!activeOn(today())?diff(today(),a[a.length-1])-1:0};
 const tasksFor=s=>TASKS.filter(t=>!(parse(s).getDay()===0&&t.id==='gym'));
 const allDone=s=>tasksFor(s).filter(t=>t.id!=='chk').every(t=>isDone(s,t.id));
@@ -396,6 +401,8 @@ function xp(){if(memo.xp)return memo.xp;const st={cha:0,glow:0,str:0,dis:0,cur:0
 const lvl=x=>Math.floor(x/400)+1;
 const monthNo=s=>clamp(Math.ceil((s?Math.max(1,countAt(s)):curDay())/30),1,3);
 const phase=n=>PHASES.find(p=>n<=p.b)||PHASES[2];
+function pillars(m){const D=weekDays(m),n=id=>D.filter(s=>isDone(s,id)).length;
+  return{Body:Math.min(1,n('gym')/6),Social:(n('soc')/7+Math.min(1,cc(m,'anchor'))+Math.min(1,cc(m,'connect')))/3,Glow:n('skin')/7}}
 const anchorTotal=()=>Object.keys(DOCS).reduce((a,id)=>a+(id.startsWith('w-')?((DOCS[id].log||{}).anchor||[]).length:0),0);
 const visitStep=()=>VISITS[anchorTotal()]||'Go again. Familiar faces are the whole point';
 const groupName=()=>{const h=(SET().hob||{})[monthNo()];return h&&h.social&&h.name!=='Badminton group'&&!/^Learn/.test(h.name)?h.name.toLowerCase():'badminton'};
@@ -443,15 +450,16 @@ function record(k,o){const t=today(),m=monOf(t),hs=!!((SET().hob||{})[monthNo()]
 const rateBtns=(k,v,n=5)=>`<div class="rate">${Array.from({length:n},(_,i)=>`<button type="button" data-act="rate" data-k="${k}" data-v="${i+1}" class="${v>=i+1?'on':''}">${i+1}</button>`).join('')}</div>`;
 const chips=(k,list,v)=>`<div class="chips" data-group="${k}">${list.map(x=>`<button type="button" class="chip" data-act="pick" data-k="${k}" data-v="${esc(x)}" aria-pressed="${v===x}">${esc(x)}</button>`).join('')}</div>`;
 function hero(){
-  const t=today(),n=actives().length,on=activeOn(t),X=xp(),lb=`<button class="lvb" data-act="tab" data-v="${tab==='me'?'today':'me'}" aria-label="${tab==='me'?'Back to Today':'Open You: level, targets, shop'}">${tab==='me'?'Close':'Lv '+lvl(X.total)}</button>`;
-  const bar=`<div class="top"><div class="brand">Rebuild<span id="syncdot" class="sync ${syncState}" title="Sync"></span></div>${lb}</div>`;
-  if(tab!=='today'){$('#hero').innerHTML=bar;return}
-  const m=monOf(t),wd=weekDays(m).length,reps=weekDays(m).filter(s=>isDone(s,'soc')).length,grp=cc(m,'anchor'),gap=gapDays();
-  let msg;if(n>=90)msg='<b>90 days done.</b> Your letter is open.';else if(on)msg='<b>Today counts.</b> Anything more is extra.';else if(!n)msg='Do any one thing and it becomes Day 1.';
-  else if(gap>=3)msg=`<b>Welcome back, Hari.</b> You’re right where you left off.`;else msg='Do any one thing and today counts.';
-  const line=[`${wd} active ${wd===1?'day':'days'}`];if(reps)line.push(`${reps} social ${reps===1?'rep':'reps'}`);if(grp)line.push(`${grp} group ${grp===1?'visit':'visits'}`);
-  $('#hero').innerHTML=bar+(!n&&!on?'<div class="ready">Ready when you are</div>':`<div class="daynum" style="margin-top:14px">Day ${Math.min(90,curDay())}<small> of 90</small></div>`)+
-   `<div class="status">${msg}</div>${n?`<div class="wkline">This week: ${line.join(' · ')}</div>`:''}`}
+  const t=today(),n=actives().length,on=activeOn(t),sc=score(t),X=xp(),into=X.total%400,st=streaks(),hob=(SET().hob||{})[monthNo()],C=2*Math.PI*54;
+  let msg;if(n>=90)msg='<b>90 days done.</b> Your letter is open.';else if(on)msg=sc>=1?'<b>Full house.</b> Everything’s done today.':'<b>Today counts.</b> Anything more is extra.';
+  else if(!n)msg='<b>Ready when you are.</b> Any one thing starts Day 1.';else if(gapDays()>=3)msg='<b>Welcome back, Hari.</b> You’re right where you left off.';else msg='Do any one thing and today counts.';
+  const strip=[];for(let i=13;i>=0;i--){const s=addDays(t,-i),a=activeOn(s);strip.push(`<i class="${a?'ok':''}${s===t?' t':''}" style="height:${a?Math.max(35,score(s)*100):14}%"></i>`)}
+  $('#hero').innerHTML=`<div class="top" style="margin-bottom:12px"><div class="brand">Rebuild<span id="syncdot" class="sync ${syncState}" title="Sync"></span></div>${n<90?`<div class="small muted">Finish by <b style="color:var(--ink)">${fmt(finishDate())}</b></div>`:''}</div>
+   <div class="hrow"><div><div class="daynum">Day ${Math.min(90,curDay())}<small> / 90</small></div>
+   <div class="phase">${phase(curDay()).n}${hob&&hob.name?' · '+esc(hob.name):''}</div><div class="status">${msg}</div></div>
+   <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="#242D39" stroke-width="10"/><circle cx="60" cy="60" r="54" fill="none" stroke="${sc>=1?'#3CC57A':'#FF5A3C'}" stroke-width="10" stroke-linecap="round" ${sc?'':'opacity="0"'} stroke-dasharray="${C}" stroke-dashoffset="${C*(1-sc)}"/></svg><div class="v"><b>${Math.round(sc*100)}%</b><span>today</span></div></div></div>
+   <div class="stats"><div class="stat"><b>${st.now}</b><span>${st.best?'streak · best '+st.best:'day streak'}</span></div><button class="stat" data-act="tab" data-v="me" style="text-align:left;border:0;cursor:pointer;align-content:start"><b>Lv ${lvl(X.total)}</b><span>${into}/400 XP</span><div class="bar"><i style="width:${into/4}%"></i></div></button><div class="stat"><b>${Math.round(wScore(monOf(t))*100)}%</b><span>this week</span></div></div>
+   <div class="strip" aria-label="Last 14 days">${strip.join('')}</div>`}
 
 function taskRow(s,k){
   const d=DAY(s),v=(d.t||{})[k.id],a=auto(s,k.id),done=isDone(s,k.id);
@@ -480,7 +488,7 @@ function vToday(){
   if(sg)now=`<div class="now"><div class="k">Do this now</div><h2>${esc(sg.text)}</h2><div class="row"><button class="btn pri" data-act="now">${esc(sg.btn)}</button><button class="btn ghost" data-act="swap">Doesn’t fit today</button></div></div>`;
   else if(d.nowDone||full)now=`<div class="now ok"><div class="k">Done</div><h2 style="margin-bottom:4px">${full?'Everything’s done. The rest of today is yours.':'Nice. That’s the main one.'}</h2></div>`;
   else now=`<div class="now ok"><h2 style="margin:0">Fair enough. Pick anything below.</h2></div>`;
-  const rows=tasksFor(t).filter(k=>isDone(t,k.id)||!sg||!(sg.k===k.id||(k.id==='soc'&&['invite','group'].includes(sg.k))));
+  const grp=(g,title,cls)=>{const L=tasksFor(t).filter(k=>k.g===g);return L.length?`<div class="pillar ${cls}"><div class="ph"><h3>${title}</h3><b>${L.filter(k=>isDone(t,k.id)).length}/${L.length}</b></div><div class="list">${L.map(k=>taskRow(t,k)).join('')}</div></div>`:''};
   const did=DIDS.filter(([k])=>!((k==='trained'&&isDone(t,'gym'))||(k==='care'&&isDone(t,'skin'))||(k==='invited'&&loggedToday('connect'))||(k==='group'&&loggedToday('anchor'))||(k==='hobby'&&loggedToday('hobby'))||(['called','talked'].includes(k)&&isDone(t,'soc'))));
   const didH=open==='did'?`<div class="card"><h3>What did you do?</h3><div class="chips">${did.map(([k,l])=>`<button class="chip" data-act="did" data-v="${k}">${l}</button>`).join('')}</div></div>`
     :open==='other'?`<form class="card row" data-f="other"><input type="text" id="f-ot" maxlength="120" placeholder="What did you do?"><button class="btn pri">Log it</button></form>`:'';
@@ -493,7 +501,7 @@ function vToday(){
   const planLine=wk&&wk.plan&&dow>=4&&!wk.done&&!(sg&&sg.plan)?`<div class="card row" style="justify-content:space-between"><div><div class="small muted">${wk.auto?'Weekend, picked by the app':'Weekend plan'}</div><div class="tt">${esc(wk.plan)}</div></div><button class="btn sm ghost" data-act="wkchange">Change</button></div>`:'';
   return `<section class="sec">${now}
    ${fix?`<p class="sub" style="margin-top:12px">This week’s change: <b style="color:var(--ink)">${esc(fix)}</b></p>`:''}
-   <div class="list" style="margin-top:14px">${rows.map(k=>taskRow(t,k)).join('')}</div>
+   ${grp('body','Body','pb')}${grp('social','Social','ps')}${grp('glow','Glow','pg')}${grp('close','Close the day','pc')}
    ${xs?`<div class="mini">${xs}</div>`:''}
    ${didH||'<button class="btn did" data-act="opendid">+ Already did something</button>'}
    ${open==='wk'||(dow===3&&!(wk&&wk.plan))?planCard(wk):planLine}
@@ -528,17 +536,19 @@ let showQ=false;
 function vWeek(){
   const t=today(),m=monOf(t),dn=COMMIT.filter(q=>cc(m,q.id)>=q.n).length;
   return `<section class="sec"><h2>This week</h2><p class="sub">${fmt(m)} – ${fmt(addDays(m,6))} · ${dn} of ${COMMIT.length} done</p>
+   <div class="row" style="margin-top:10px"><span class="big">${Math.round(wScore(m)*100)}%</span><span class="muted">of this week’s commitments</span></div><div class="bar ${wScore(m)>=1?'ok':''}"><i style="width:${wScore(m)*100}%"></i></div>
    <div class="list">${COMMIT.map(q=>commitCard(m,q)).join('')}</div>${planCard(weekendPlan(m))}
    <button class="btn fold" id="quests" data-act="togq" aria-expanded="${showQ}"><span>Bonus quests<small>For free days. Extra XP, no pressure</small></span><span>${showQ?'−':'+'}</span></button>
    ${showQ?`<div class="list">${OPTIONAL.map(q=>optCard(m,q)).join('')}</div>`:''}
    <div id="retro">${retro(m)}</div></section>`}
 
 function retro(m){
-  const w=WK(m),pm=addDays(m,-7),D=weekDays(m),Dp=weekDays(pm),R=w.retro||{};
+  const w=WK(m),pm=addDays(m,-7),D=weekDays(m),Dp=weekDays(pm),R=w.retro||{},P=pillars(m),Pp=pillars(pm);
   const ov=Math.min(1,D.length/6)*.6+wScore(m)*.4,grade=ov>=.85?'A':ov>=.7?'B':ov>=.5?'C':'D';
   const n=(L,id)=>L.filter(s=>isDone(s,id)).length,rows=[['Active days',D.length,Dp.length],['Gym',n(D,'gym'),n(Dp,'gym')],['Social reps',n(D,'soc'),n(Dp,'soc')],['Skin + hair',n(D,'skin'),n(Dp,'skin')],['Group visits',cc(m,'anchor'),cc(pm,'anchor')]];
   return `<div class="card hot"><h3>Sunday retro</h3><p class="sub">${D.length>=4?'The grade is for the week, not for you.':'A grade shows up once a week has 4 active days.'}</p>
    ${D.length>=4?`<p style="margin:10px 0 0"><span class="big">${grade}</span></p>`:''}
+   <div style="margin-top:8px">${Object.entries(P).map(([k,v])=>{const dl=Dp.length?Math.round((v-Pp[k])*100):null;return `<div class="statrow"><b>${k}</b><div class="bar ${v>=.7?'ok':''}"><i style="width:${Math.round(v*100)}%"></i></div><div class="lv" style="color:var(--ink)">${Math.round(v*100)}%${dl!==null?`<div class="small muted">${dl>=0?'+':''}${dl}</div>`:''}</div></div>`}).join('')}</div>
    <div style="margin-top:8px">${rows.map(([l,a,b])=>`<div class="trow"><div class="tt">${l}</div><div><b style="font:700 20px var(--d)">${a}</b>${Dp.length?` <span class="small muted">last week ${b}</span>`:''}</div></div>`).join('')}</div>
    <form class="form" data-f="retro" style="margin-top:10px;border-top:1px solid var(--line)">
     <label class="l" for="f-r1">What would you like to do again?</label><input type="text" id="f-r1" maxlength="160" value="${esc(R.worked||'')}">
@@ -650,7 +660,7 @@ function sos(){const r=RS;if(!r)return '';
    <p class="small muted" style="margin-top:10px">Saved ones go to your database. They never affect your day count.</p></div></div>`}
 
 const VIEWS={today:vToday,week:vWeek,social:vSocial,glow:vGlow,me:vMe};
-const NAV=[['today','Today','<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'],['week','Week','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],['social','Social','<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c.8-3.5 3.2-5.5 6-5.5s5.2 2 6 5.5M15 14.6c2.6.1 4.5 1.9 5.2 4.9"/>'],['glow','Glow','<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/>']];
+const NAV=[['today','Today','<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'],['week','Week','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],['social','Social','<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c.8-3.5 3.2-5.5 6-5.5s5.2 2 6 5.5M15 14.6c2.6.1 4.5 1.9 5.2 4.9"/>'],['glow','Glow','<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/>'],['me','You','<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>']];
 function render(){if(!user)return;hero();$('#main').innerHTML=VIEWS[tab]();$('#sos').innerHTML=sos();document.body.classList.toggle('lock',!!RS);
   $('#nav').innerHTML=NAV.map(([k,l,p])=>`<button data-act="tab" data-v="${k}" ${tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${p}</svg>${l}</button>`).join('')}
 function safeRender(){const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))return;render()}
